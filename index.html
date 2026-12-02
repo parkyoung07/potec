@@ -1381,7 +1381,7 @@
 
   <!-- Order Receipt Modal with Master Lab Certification -->
   <div id="orderModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-slate-900 border-2 border-amber-500/50 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative flex flex-col gap-4">
+    <div class="bg-slate-900 border-2 border-amber-500/50 rounded-2xl max-w-lg w-full max-h-full overflow-y-auto p-6 shadow-2xl relative flex flex-col gap-4">
       
       <!-- Modal Header -->
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -1403,7 +1403,7 @@
       <div class="space-y-2.5 text-xs sm:text-sm text-slate-300">
         <div class="flex justify-between py-1.5 border-b border-slate-800/60">
           <span class="text-slate-400">출력 엔진:</span>
-          <span class="font-bold text-amber-300">EPSON UltraChrome PRO 12-Color Giclée</span>
+          <span id="orderEngine" class="font-bold text-amber-300">EPSON UltraChrome PRO 12-Color Giclée</span>
         </div>
         <div class="flex justify-between py-1.5 border-b border-slate-800/60">
           <span class="text-slate-400">선택 마스터 인화지:</span>
@@ -1419,25 +1419,40 @@
         </div>
         <div class="flex justify-between py-1.5 border-b border-slate-800/60">
           <span class="text-slate-400">인쇄 안전 해상도:</span>
-          <span class="text-emerald-400 font-mono font-bold">300 DPI 무손실 (D-Max 3.20 검증)</span>
+          <span id="orderResolution" class="text-emerald-400 font-mono font-bold">300 DPI 무손실 (D-Max 3.20 검증)</span>
         </div>
         <div class="flex justify-between py-1.5 border-b border-slate-800/60">
           <span class="text-slate-400">보증 규격:</span>
-          <span class="text-amber-200 font-medium">100년 무변색 아카이벌 (Archival Grade)</span>
+          <span id="orderWarranty" class="text-amber-200 font-medium">100년 무변색 아카이벌 (Archival Grade)</span>
         </div>
         <div class="flex justify-between py-1.5 border-b border-slate-800/60">
           <span class="text-slate-400">공식 플랫폼:</span>
-          <span class="font-mono text-slate-100 font-bold">potecai.net</span>
+          <span id="orderPlatform" class="font-mono text-slate-100 font-bold">potecai.net</span>
         </div>
       </div>
 
-      <!-- Submit Order -->
-      <div class="pt-2">
-        <button id="btnConfirmOrder" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-400 hover:to-indigo-500 font-black text-sm text-white transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2">
+      <form id="orderForm" class="space-y-3 text-sm text-slate-200">
+        <fieldset id="orderCustomerFields" class="grid gap-3 sm:grid-cols-2">
+          <label class="block">이름 (필수)
+            <input name="name" autocomplete="name" required maxlength="100" class="mt-1 block w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" />
+          </label>
+          <label class="block">연락처 (필수)
+            <input name="phone" type="tel" autocomplete="tel" required maxlength="40" pattern="[0-9]+(?:-[0-9]+)*" title="숫자와 하이픈만 입력해 주세요." class="mt-1 block w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" />
+          </label>
+          <label class="block sm:col-span-2">이메일 (선택)
+            <input name="email" type="email" autocomplete="email" maxlength="254" class="mt-1 block w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" />
+          </label>
+          <label class="block sm:col-span-2">요청사항 (선택)
+            <textarea name="notes" rows="2" maxlength="2000" class="mt-1 block w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"></textarea>
+          </label>
+        </fieldset>
+        <p id="orderPhotoSummary" class="text-xs text-slate-400"></p>
+        <p id="orderStatus" role="status" class="font-medium text-amber-200"></p>
+        <button id="btnConfirmOrder" type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-400 hover:to-indigo-500 font-black text-sm text-white transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 disabled:opacity-50">
           <i data-lucide="printer" class="w-4 h-4"></i>
-          <span>12색 지클리 마스터 랩 제작 접수 완료</span>
+          <span>12색 지클리 마스터 랩 제작 접수</span>
         </button>
-      </div>
+      </form>
     </div>
   </div>
 
@@ -1600,6 +1615,7 @@
 
     // Current State
     let currentImageSrc = imgOriginal.src;
+    let currentImageFile = null;
     let currentFrameStyle = 'wood';
     let currentMatStyle = 'medium';
     let currentLayout = '1';
@@ -2072,6 +2088,7 @@
 
       const reader = new FileReader();
       reader.onload = function(event) {
+        currentImageFile = file;
         currentImageSrc = event.target.result;
         imgOriginal.src = currentImageSrc;
         imgEnhanced.src = currentImageSrc;
@@ -2790,7 +2807,8 @@
       }
     }
 
-    function setNewArtwork(url) {
+    function setNewArtwork(url, file = null) {
+      currentImageFile = file;
       currentImageSrc = url;
       imgOriginal.src = url;
       imgEnhanced.src = url;
@@ -2864,6 +2882,13 @@
     // -------------------------------------------------------------
     // [12] Modal Events with Brand Certification & Order
     // -------------------------------------------------------------
+    const orderForm = document.getElementById('orderForm');
+    const orderCustomerFields = document.getElementById('orderCustomerFields');
+    const orderStatus = document.getElementById('orderStatus');
+    const orderPhotoSummary = document.getElementById('orderPhotoSummary');
+    let orderPhotos = [];
+    let orderSubmitting = false;
+
     btnOpenOrderModal.addEventListener('click', () => {
       const matNames = { none: '여백 없음', medium: '2cm 슬림 매트', wide: '4cm 와이드 매트' };
       const sizeNames = { '5x7': '5x7인치 (13x18cm)', '8x10': '8x10인치 (20x25cm)', '11x14': '11x14인치 (28x35cm)', '16x20': '16x20인치 (40x50cm)', '20x30': '20x30인치 (50x75cm)', 'a3': 'A3 규격 (29.7x42cm)' };
@@ -2885,15 +2910,74 @@
       }
 
       document.getElementById('orderFrameType').textContent = frameDesc;
+      orderPhotos = [...new Set([currentImageFile, ...currentBatchList.map(photo => photo.file)].filter(Boolean))];
+      orderPhotoSummary.textContent = `첨부 사진 ${orderPhotos.length}장 (최대 20장, 장당 15MB)`;
+      orderStatus.textContent = '';
+      btnConfirmOrder.disabled = false;
+      orderCustomerFields.disabled = false;
       orderModal.classList.remove('hidden');
     });
 
     btnCloseModal.addEventListener('click', () => {
       orderModal.classList.add('hidden');
     });
-    btnConfirmOrder.addEventListener('click', () => {
-      orderModal.classList.add('hidden');
-      aiAnalysisText.textContent = '12색 지클리 & 프리미엄 맞춤 액자 접수가 완료되었습니다. (potecai.net)';
+    orderForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (orderSubmitting || btnConfirmOrder.disabled) return;
+
+      const customer = Object.fromEntries(
+        [...new FormData(orderForm)].map(([key, value]) => [key, value.trim()])
+      );
+      if (!customer.name || !/^[0-9]+(?:-[0-9]+)*$/.test(customer.phone)) {
+        orderStatus.textContent = '이름과 연락처를 입력해 주세요. 연락처에는 숫자와 하이픈을 사용할 수 있습니다.';
+        return;
+      }
+      if (orderPhotos.length > 20 || orderPhotos.some(photo => photo.size > 15 * 1024 * 1024)) {
+        orderStatus.textContent = '사진은 최대 20장, 장당 15MB까지 첨부할 수 있습니다.';
+        return;
+      }
+
+      const selections = {
+        engine: document.getElementById('orderEngine').textContent,
+        paper: document.getElementById('orderPaperType').textContent,
+        kelvin: document.getElementById('orderKelvinType').textContent,
+        frame: document.getElementById('orderFrameType').textContent,
+        resolution: document.getElementById('orderResolution').textContent,
+        warranty: document.getElementById('orderWarranty').textContent,
+        platform: document.getElementById('orderPlatform').textContent
+      };
+      const json = JSON.stringify({ customer, selections });
+      const options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json };
+      if (orderPhotos.length) {
+        const multipart = new FormData();
+        multipart.append('order', json);
+        orderPhotos.forEach(photo => multipart.append('photos', photo));
+        options.body = multipart;
+        delete options.headers;
+      }
+
+      orderSubmitting = true;
+      btnConfirmOrder.disabled = true;
+      btnCloseModal.disabled = true;
+      orderCustomerFields.disabled = true;
+      orderStatus.textContent = '주문을 전송하고 있습니다.';
+      let accepted = false;
+      try {
+        const response = await fetch('/api/order', options);
+        if (!response.ok) throw new Error('Order request failed');
+        const { orderId } = await response.json();
+        if (!/^PT-[0-9]{8}-[A-Z0-9]{4}$/.test(orderId)) throw new Error('Missing order ID');
+        accepted = true;
+        orderStatus.textContent = `접수 완료 (접수번호: ${orderId})`;
+        orderForm.reset();
+      } catch {
+        orderStatus.textContent = '접수에 실패했습니다. 전화 또는 카카오로 문의해 주세요';
+      } finally {
+        orderSubmitting = false;
+        btnCloseModal.disabled = false;
+        btnConfirmOrder.disabled = accepted;
+        orderCustomerFields.disabled = accepted;
+      }
     });
 
     // -------------------------------------------------------------
@@ -3687,6 +3771,7 @@
         const cleanName = file.name.replace(/\.[^/.]+$/, "").substring(0, 18);
         return {
           id: cleanName,
+          file,
           folderId: targetFolder.id === 'all' ? 'folder_custom' : targetFolder.id,
           folderName: targetFolder.name,
           url: url,
@@ -3801,7 +3886,7 @@
 
     btnApplyModalToMain.addEventListener('click', () => {
       if (selectedBatchItem) {
-        setNewArtwork(selectedBatchItem.url);
+        setNewArtwork(selectedBatchItem.url, selectedBatchItem.file);
         batchCompareModal.classList.add('hidden');
         switchTab('enhance');
       }
@@ -3811,7 +3896,7 @@
     btnSendToFrames.addEventListener('click', () => {
       const topFrameItem = currentBatchList.find(p => p.status === 'frame') || currentBatchList[0];
       if (topFrameItem) {
-        setNewArtwork(topFrameItem.url);
+        setNewArtwork(topFrameItem.url, topFrameItem.file);
         switchTab('frame');
         aiAnalysisText.textContent = `선정된 액자용 1위 [${topFrameItem.id}] 이(가) 갤러리 액자 시뮬레이터에 장착되었습니다.`;
       }
@@ -3820,7 +3905,7 @@
     btnSendToAlbum.addEventListener('click', () => {
       const topAlbumItem = currentBatchList.find(p => p.status === 'album') || currentBatchList[0];
       if (topAlbumItem) {
-        setNewArtwork(topAlbumItem.url);
+        setNewArtwork(topAlbumItem.url, topAlbumItem.file);
         switchTab('album');
         aiAnalysisText.textContent = `선정된 앨범 추천 사진들이 마스터 포토북에 자동 배치되었습니다.`;
       }
