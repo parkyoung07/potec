@@ -1,0 +1,34 @@
+# ========================================================
+# POTEC AI - Git 제외 목록 (.gitignore)
+# API 키, 비밀번호, 환경 설정 등 민감 정보 유출 방지
+# ========================================================
+
+# 1. 환경변수 및 API 키 파일 (절대 업로드 금지)
+.env
+.env.*
+!.env.example
+config.js
+
+# 2. 인증서 및 시크릿 파일
+*.key
+*.pem
+*.p12
+*.pfx
+*secret*
+*credential*
+
+# 3. 운영체제 및 에디터 임시 파일
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+.vscode/
+.idea/
+
+# 4. 패키지 및 빌드 산출물 (향후 확장 대비)
+node_modules/
+__pycache__/
+.venv/
+dist/
+build/
