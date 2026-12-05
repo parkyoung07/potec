@@ -1,7 +1,7 @@
 # Pages 설정을 Wrangler로 관리할 때 wrangler.toml로 복사합니다.
-# 기존 설정 파일이 있으면 아래 R2 항목만 추가합니다.
+# 기존 설정 파일이 있으면 출력 폴더를 site로 바꾸고 R2 항목을 추가합니다.
 name = "potec" # Cloudflare Pages 프로젝트 이름으로 바꿉니다.
-pages_build_output_dir = "."
+pages_build_output_dir = "site"
 compatibility_date = "2025-01-01"
 
 [[r2_buckets]]
