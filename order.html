@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POTEC 사진 인화·맞춤 액자 주문</title>
+  <style>
+    :root { --accent: #9a4f2f; --line: #e5e5e5; color: #303030; background: #fff; font: 100%/1.6 system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    .wrap { max-width: 64rem; margin: auto; padding: 0 clamp(1rem, 4vw, 2rem); }
+    header { border-bottom: 1px solid var(--line); padding: 1.5rem 0 1rem; }
+    .brand { margin: 0; font-size: 1.5rem; font-weight: 750; letter-spacing: .08em; }
+    header p { margin: .25rem 0 0; }
+    main.wrap { padding-top: 1.25rem; padding-bottom: 3rem; }
+    h1, h2, p, figure { margin: 0; }
+    h1 { font-size: clamp(1.625rem, 4vw, 2.25rem); line-height: 1.3; }
+    h2 { font-size: 1.125rem; }
+    p + p { margin-top: .5rem; }
+    button, input, select, textarea, .file-label { font: inherit; }
+    button, select, input:not([type=radio]), .file-label { min-height: 48px; }
+    button, .file-label { border: 1px solid #aaa; border-radius: .35rem; background: #fff; color: inherit; padding: .55rem 1rem; cursor: pointer; }
+    button:disabled { cursor: default; }
+    .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 650; }
+    .primary:disabled { opacity: .65; }
+    :focus-visible, .file-input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .375rem; padding: 0; margin: 0 0 2rem; list-style: none; }
+    .steps button { width: 100%; height: 100%; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; padding: .5rem .125rem; text-align: left; line-height: 1.35; }
+    .steps button[aria-current=step] { color: var(--accent); border-color: var(--accent); font-weight: 750; }
+    .steps button:not(:disabled) { text-decoration: underline; text-underline-offset: .2em; }
+    h1:focus { outline: none; }
+    .lead { margin-top: .75rem; }
+    .content, .actions { margin-top: 1.5rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+    .drop { padding: 1.5rem 1rem; border: 1px dashed #aaa; text-align: center; }
+    .drop[data-active] { border-color: var(--accent); outline: 2px solid var(--accent); }
+    .file-label { display: inline-flex; align-items: center; margin-bottom: .5rem; }
+    .file-input { position: absolute; width: 1px; min-height: 1px !important; height: 1px; clip-path: inset(50%); }
+    .notice { color: var(--accent); }
+    .notice:not(:empty) { margin-top: .75rem; }
+    .photos { list-style: none; margin: .75rem 0 0; padding: 0; }
+    .photos li { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; border-top: 1px solid var(--line); padding: .75rem 0; }
+    .thumb { display: grid; place-items: center; width: 4rem; height: 4rem; background: #f5f5f5; text-align: center; font-size: .8125rem; line-height: 1.2; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-name, dd, .notice { overflow-wrap: anywhere; }
+    .photo-choice, .retouch label { display: flex; align-items: center; gap: .55rem; min-height: 48px; cursor: pointer; }
+    input[type=radio] { accent-color: var(--accent); width: 1.125rem; height: 1.125rem; margin: 0; flex: none; }
+    .layout { display: grid; gap: 1.5rem; }
+    @media (min-width: 48rem) { .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+    .fields { display: grid; gap: 1rem; }
+    .field { display: grid; gap: .25rem; min-width: 0; }
+    .field > label, legend { font-weight: 650; }
+    .field input, select, textarea { width: 100%; min-width: 0; border: 1px solid #aaa; border-radius: .35rem; background: #fff; color: inherit; padding: .5rem .65rem; }
+    textarea { min-height: 8rem; resize: vertical; }
+    .retouch { min-width: 0; border: 0; margin: 0 0 1rem; padding: 0; }
+    .stage { display: grid; place-items: center; padding: 1rem; background: #f5f5f5; margin: .5rem 0; }
+    .frame { width: min(100%, var(--frame-width)); border: var(--moulding-width) solid var(--frame-color); outline: 1px solid #aaa; background: white; padding: var(--mat); }
+    .print { position: relative; aspect-ratio: var(--print-ratio); display: grid; place-items: center; overflow: hidden; background: #f5f5f5; text-align: center; }
+    .print img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    dl { margin: 0; }
+    dl div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .75rem; border-bottom: 1px solid var(--line); padding: .5rem 0; }
+    dt { font-weight: 650; }
+    dd { margin: 0; white-space: pre-wrap; }
+    .order-number { font-size: 1.25rem; font-weight: 750; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="brand">POTEC</p>
+      <p>사진 인화와 맞춤 액자를 주문하세요.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <nav id="progress" aria-label="주문 진행 단계">
+      <ol class="steps">
+        <li><button type="button">1. 사진 올리기</button></li>
+        <li><button type="button">2. 크기·액자</button></li>
+        <li><button type="button">3. 보정 요청</button></li>
+        <li><button type="button">4. 접수</button></li>
+      </ol>
+    </nav>
+
+    <section data-step>
+      <h1 tabindex="-1">사진 올리기</h1>
+      <p class="lead">4단계로 주문합니다. 접수하시면 작업자가 확인한 뒤 연락드립니다.</p>
+      <div class="drop content" id="drop">
+        <input class="file-input" id="files" type="file" multiple>
+        <label class="file-label" for="files">사진 파일 선택</label>
+        <p>사진을 이곳에 끌어놓을 수도 있습니다.</p>
+        <p>최대 20장, 장당 15MB까지 올릴 수 있습니다.</p>
+      </div>
+      <p id="upload-error" class="notice" role="alert"></p>
+      <div class="content" id="photo-list" hidden>
+        <h2 id="photo-count" aria-live="polite"></h2>
+        <p>액자 미리보기에 사용할 대표 사진을 골라 주세요.</p>
+        <ul class="photos" id="photos"></ul>
+      </div>
+      <div class="actions"><button class="primary" id="photo-next" type="button">크기와 액자 고르기</button></div>
+    </section>
+
+    <section data-step hidden>
+      <h1 tabindex="-1">크기와 액자 고르기</h1>
+      <p class="lead">가격은 접수 후 확인해 안내드립니다.</p>
+      <div class="layout content">
+        <div class="fields">
+          <div class="field"><label for="size">인화 크기</label><select id="size"></select></div>
+          <div class="field"><label for="paper">용지</label><select id="paper"></select></div>
+          <div class="field"><label for="moulding">액자</label><select id="moulding" aria-describedby="spec"></select><p id="spec"></p></div>
+          <div class="field"><label for="mat">매트 여백</label><select id="mat"></select></div>
+        </div>
+        <figure>
+          <figcaption><h2>대표 사진 미리보기</h2></figcaption>
+          <div class="stage">
+            <div class="frame" id="frame">
+              <div class="print">
+                <img id="preview" alt="액자와 매트를 적용한 대표 사진" hidden>
+                <span id="preview-unavailable" hidden>미리보기를 표시할 수 없습니다.</span>
+              </div>
+            </div>
+          </div>
+          <p id="resolution" aria-live="polite"></p>
+        </figure>
+      </div>
+      <div class="actions">
+        <button type="button" data-go="0">이전</button>
+        <button class="primary" type="button" data-go="2">보정 요청</button>
+      </div>
+    </section>
+
+    <section data-step hidden>
+      <h1 tabindex="-1">보정 요청</h1>
+      <p class="lead">작업자가 사진을 확인하고 보정합니다.</p>
+      <div class="content">
+        <fieldset class="retouch">
+          <legend>원하시는 보정을 골라 주세요.</legend>
+          <label><input type="radio" name="retouch" value="원본 그대로" checked>원본 그대로</label>
+          <label><input type="radio" name="retouch" value="자연스러운 밝기·색 보정">자연스러운 밝기·색 보정</label>
+          <label><input type="radio" name="retouch" value="오래된 사진 복원 상담">오래된 사진 복원 상담</label>
+        </fieldset>
+        <div class="field">
+          <label for="notes">요청사항 (선택)</label>
+          <textarea id="notes"></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" data-go="1">이전</button>
+        <button class="primary" type="button" data-go="3">주문 확인</button>
+      </div>
+    </section>
+
+    <section data-step hidden>
+      <h1 tabindex="-1">확인하고 접수</h1>
+      <div class="layout content">
+        <div>
+          <h2>선택 내역</h2>
+          <dl>
+            <div><dt>사진</dt><dd id="summary-photos"></dd></div>
+            <div><dt>인화 크기</dt><dd id="summary-size"></dd></div>
+            <div><dt>용지</dt><dd id="summary-paper"></dd></div>
+            <div><dt>액자</dt><dd id="summary-frame"></dd></div>
+            <div><dt>매트 여백</dt><dd id="summary-mat"></dd></div>
+            <div><dt>해상도</dt><dd id="summary-resolution"></dd></div>
+            <div><dt>보정</dt><dd id="summary-retouch"></dd></div>
+            <div id="summary-notes-row" hidden><dt>요청사항</dt><dd id="summary-notes"></dd></div>
+          </dl>
+          <p class="lead">가격은 접수 후 확인해 안내드립니다.</p>
+        </div>
+        <form id="order-form">
+          <fieldset id="contact" class="retouch fields">
+            <legend>연락받으실 정보</legend>
+            <div class="field"><label for="customer-name">이름 (필수)</label><input id="customer-name" autocomplete="name" maxlength="100" required></div>
+            <div class="field">
+              <label for="phone">연락처 (필수)</label>
+              <input id="phone" type="tel" autocomplete="tel" maxlength="40" pattern="[0-9]+(?:-[0-9]+)*" aria-describedby="phone-help" required>
+              <p id="phone-help">숫자와 하이픈을 입력해 주세요.</p>
+            </div>
+            <div class="field"><label for="email">이메일 (선택)</label><input id="email" type="email" autocomplete="email" maxlength="254"></div>
+          </fieldset>
+          <p id="submit-error" class="notice" role="alert"></p>
+          <div class="actions">
+            <button type="button" data-go="2" id="contact-back">이전</button>
+            <button class="primary" type="submit" id="submit-order">주문 접수</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="success" hidden>
+      <h1 tabindex="-1">접수가 완료되었습니다</h1>
+      <p class="lead">접수번호 <strong id="order-id" class="order-number"></strong></p>
+      <h2 class="content">이후 진행 순서</h2>
+      <ol>
+        <li>작업자가 주문 내역과 사진을 확인합니다.</li>
+        <li>가격과 시안을 안내해 드립니다.</li>
+        <li>고객님이 확정하시면 제작을 시작합니다.</li>
+      </ol>
+    </section>
+  </main>
+  <script>
+    const sizes = [
+      { name: '5x7인치 (13x18cm)', inches: [5, 7] },
+      { name: '8x10인치 (20x25cm)', inches: [8, 10] },
+      { name: '11x14인치 (28x35cm)', inches: [11, 14] },
+      { name: '16x20인치 (40x50cm)', inches: [16, 20] },
+      { name: '20x30인치 (50x75cm)', inches: [20, 30] },
+      { name: 'A3 규격 (29.7x42cm)', inches: [29.7 / 2.54, 42 / 2.54] }
+    ];
+    const papers = [
+      { name: '독일 하네뮬레 포토 라그 308g (100% Cotton)' },
+      { name: '일포드 바리타 310g (ILFORD Gold Fibre Silk)' },
+      { name: '아카이벌 뮤지엄 캔버스 380g (Museum Canvas)' }
+    ];
+    const mouldings = [
+      { name: '라슨쥴 220940 매트 블랙', spec: '폭 15mm · 깊이 25mm', width: 15, color: '#303030' },
+      { name: '라슨쥴 220941 갤러리 화이트', spec: '폭 15mm · 깊이 25mm', width: 15, color: '#fff' },
+      { name: '라슨쥴 5245G 샴페인 골드', spec: '폭 22mm · 깊이 25mm', width: 22, color: '#b69e70' },
+      { name: '예가 241-19 내추럴 원목', spec: '17×29T · 솔리드 우드', width: 17, color: '#a9835e' },
+      { name: '성창 SC-M02 헤어라인 실버', spec: '폭 9mm · 깊이 25mm', width: 9, color: '#aaa' },
+      { name: '하이우드 M102 클래식 월넛', spec: '폭 22mm · 깊이 28mm', width: 22, color: '#62483b' }
+    ];
+    const mats = [
+      { name: '여백 없음', cm: 0 },
+      { name: '2cm 슬림 매트', cm: 2 },
+      { name: '4cm 와이드 매트', cm: 4 }
+    ];
+    const imageTypes = new Set([
+      'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif',
+      'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence',
+      'image/tiff', 'image/bmp', 'image/x-ms-bmp'
+    ]);
+
+    const byId = id => document.getElementById(id);
+    const panels = [...document.querySelectorAll('[data-step]')];
+    const stepButtons = [...document.querySelectorAll('.steps button')];
+    const photos = [];
+    let representative = null;
+    let currentStep = 0;
+    let submitting = false;
+    let completed = false;
+    let resolution = '';
+
+    function populate(id, options) {
+      const select = byId(id);
+      for (const { name } of options) {
+        const option = document.createElement('option');
+        option.textContent = name;
+        select.append(option);
+      }
+      select.addEventListener('change', updatePreview);
+    }
+
+    function showStep(step, focus = true) {
+      if (submitting || completed) return;
+      if (step > 0 && !photos.length) {
+        byId('upload-error').textContent = '사진을 한 장 이상 올려 주세요.';
+        byId('files').focus();
+        return;
+      }
+      currentStep = step;
+      panels.forEach((panel, index) => { panel.hidden = index !== step; });
+      updateStepButtons();
+      if (step === 1) updatePreview();
+      if (step === 3) updateSummary();
+      if (focus) panels[step].querySelector('h1').focus();
+    }
+
+    function updateStepButtons() {
+      stepButtons.forEach((button, index) => {
+        button.disabled = submitting || index >= currentStep;
+        if (index === currentStep) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+      });
+    }
+
+    function addPhotos(files) {
+      const errors = new Set();
+      for (const file of files) {
+        if (photos.length === 20) {
+          errors.add('사진은 최대 20장까지 올릴 수 있습니다.');
+          break;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+          errors.add('15MB를 넘는 사진은 올릴 수 없습니다.');
+          continue;
+        }
+        if (!file.size || !imageTypes.has(file.type)) {
+          errors.add('비어 있거나 지원되지 않는 이미지 파일은 올릴 수 없습니다.');
+          continue;
+        }
+        const photo = { file, url: URL.createObjectURL(file), width: 0, height: 0, thumbnail: null };
+        photos.push(photo);
+        representative ??= photo;
+
+        const image = new Image();
+        image.onload = () => {
+          if (!photos.includes(photo)) return;
+          photo.width = image.naturalWidth;
+          photo.height = image.naturalHeight;
+          photo.thumbnail.replaceChildren(image);
+          if (representative === photo && currentStep === 1) updatePreview();
+          if (representative === photo && currentStep === 3) updateSummary();
+        };
+        image.onerror = () => {
+          if (!photos.includes(photo)) return;
+          photo.thumbnail.textContent = '미리보기 없음';
+        };
+        image.alt = '';
+        appendPhoto(photo);
+        image.src = photo.url;
+      }
+      byId('upload-error').textContent = [...errors].join(' ');
+      updatePhotoList();
+    }
+
+    function appendPhoto(photo) {
+      const row = document.createElement('li');
+      const thumbnail = document.createElement('span');
+      thumbnail.className = 'thumb';
+      thumbnail.setAttribute('aria-hidden', 'true');
+      photo.thumbnail = thumbnail;
+
+      const details = document.createElement('div');
+      const name = document.createElement('p');
+      name.className = 'photo-name';
+      name.textContent = photo.file.name;
+      const label = document.createElement('label');
+      label.className = 'photo-choice';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'representative';
+      radio.addEventListener('change', () => { representative = photo; });
+      label.append(radio, '대표 사진');
+      details.append(name, label);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '삭제';
+      remove.addEventListener('click', () => {
+        const index = photos.indexOf(photo);
+        photos.splice(index, 1);
+        if (representative === photo) representative = photos[0] ?? null;
+        row.remove();
+        byId('preview').removeAttribute('src');
+        URL.revokeObjectURL(photo.url);
+        byId('upload-error').textContent = '';
+        updatePhotoList();
+        const next = photos[Math.min(index, photos.length - 1)];
+        (next ? next.remove : byId('files')).focus();
+      });
+      photo.radio = radio;
+      photo.remove = remove;
+      row.append(thumbnail, details, remove);
+      byId('photos').append(row);
+    }
+
+    function updatePhotoList() {
+      byId('photo-list').hidden = photos.length === 0;
+      byId('photo-count').textContent = `올린 사진 ${photos.length}장`;
+      for (const photo of photos) photo.radio.checked = photo === representative;
+    }
+
+    function getPrintSettings() {
+      return {
+        size: sizes[byId('size').selectedIndex],
+        paper: papers[byId('paper').selectedIndex],
+        moulding: mouldings[byId('moulding').selectedIndex],
+        mat: mats[byId('mat').selectedIndex]
+      };
+    }
+
+    function updatePreview() {
+      const { size, moulding, mat } = getPrintSettings();
+      const { width, height } = representative ?? {};
+      const [shortSide, longSide] = size.inches;
+      const portrait = height > width;
+      const [printWidth, printHeight] = portrait ? [shortSide, longSide] : [longSide, shortSide];
+      const frame = byId('frame');
+      const preview = byId('preview');
+      byId('spec').textContent = moulding.spec;
+      frame.style.setProperty('--print-ratio', `${printWidth} / ${printHeight}`);
+      frame.style.setProperty('--frame-width', portrait ? '15rem' : '23rem');
+      frame.style.setProperty('--frame-color', moulding.color);
+      frame.style.setProperty('--moulding-width', `${moulding.width * .65}px`);
+      const matInches = mat.cm / 2.54;
+      frame.style.setProperty('--mat', `${100 * matInches / (printWidth + 2 * matInches)}%`);
+
+      preview.hidden = !width;
+      byId('preview-unavailable').hidden = Boolean(width);
+      if (width && height) {
+        preview.src = representative.url;
+        const dpi = Math.min(width / printWidth, height / printHeight);
+        const advice = dpi >= 200 ? '충분합니다' : dpi >= 120 ? '조금 흐릴 수 있습니다' : '더 큰 원본을 권합니다';
+        resolution = `대표 사진 ${width} × ${height}픽셀 · ${Math.floor(dpi)} DPI · ${advice}`;
+      } else {
+        preview.removeAttribute('src');
+        resolution = '대표 사진의 픽셀 크기를 확인할 수 없습니다.';
+      }
+      byId('resolution').textContent = resolution;
+    }
+
+    function retouchChoice() {
+      return document.querySelector('input[name="retouch"]:checked').value;
+    }
+
+    function updateNotesLimit() {
+      const notes = byId('notes');
+      const longestChoice = Math.max(...[...document.querySelectorAll('input[name="retouch"]')].map(input => input.value.length));
+      notes.maxLength = 2000 - '[보정] \n'.length - longestChoice;
+    }
+
+    function updateSummary() {
+      updatePreview();
+      const { size, paper, moulding, mat } = getPrintSettings();
+      const notes = byId('notes').value.trim();
+      byId('summary-photos').textContent = `${photos.length}장 · 대표 사진 ${representative.file.name}`;
+      byId('summary-size').textContent = size.name;
+      byId('summary-paper').textContent = paper.name;
+      byId('summary-frame').textContent = moulding.name;
+      byId('summary-mat').textContent = mat.name;
+      byId('summary-resolution').textContent = resolution;
+      byId('summary-retouch').textContent = retouchChoice();
+      byId('summary-notes').textContent = notes;
+      byId('summary-notes-row').hidden = !notes;
+    }
+
+    function setSubmitting(value) {
+      submitting = value;
+      byId('contact').disabled = value;
+      byId('contact-back').disabled = value;
+      byId('submit-order').disabled = value;
+      byId('order-form').setAttribute('aria-busy', String(value));
+      updateStepButtons();
+    }
+
+    async function submitOrder(event) {
+      event.preventDefault();
+      if (submitting || completed || currentStep !== 3 || !representative) return;
+
+      const nameInput = byId('customer-name');
+      const name = nameInput.value.trim();
+      if (!name) {
+        nameInput.setCustomValidity('이름을 입력해 주세요.');
+        nameInput.reportValidity();
+        return;
+      }
+      const { size, paper, moulding, mat } = getPrintSettings();
+      const userNotes = byId('notes').value.trim();
+      const retouch = `[보정] ${retouchChoice()}`;
+      const notes = userNotes ? `${retouch}\n${userNotes}` : retouch;
+      const order = {
+        customer: { name, phone: byId('phone').value, email: byId('email').value.trim(), notes },
+        selections: {
+          engine: '', paper: paper.name, kelvin: '5000K 표준',
+          frame: `${moulding.name} · ${mat.name} · ${size.name}`,
+          resolution, warranty: '', platform: 'potecai.net'
+        }
+      };
+      const data = new FormData();
+      data.append('order', JSON.stringify(order));
+      data.append('photos', representative.file);
+      for (const photo of photos) {
+        if (photo !== representative) data.append('photos', photo.file);
+      }
+
+      const submit = byId('submit-order');
+      const error = byId('submit-error');
+      error.textContent = '';
+      submit.textContent = '접수 중';
+      setSubmitting(true);
+      try {
+        const response = await fetch('/api/order', { method: 'POST', body: data });
+        const result = response.ok ? await response.json() : null;
+        if (typeof result?.orderId !== 'string' || !result.orderId.trim()) throw new Error('Missing order ID');
+        completed = true;
+        byId('order-id').textContent = result.orderId;
+        byId('progress').hidden = true;
+        panels[currentStep].hidden = true;
+        byId('success').hidden = false;
+        byId('success').querySelector('h1').focus();
+      } catch {
+        error.textContent = '접수에 실패했습니다. 전화 또는 카카오로 문의해 주세요';
+        submit.textContent = '다시 시도';
+      } finally {
+        setSubmitting(false);
+        if (!completed) submit.focus();
+      }
+    }
+
+    populate('size', sizes);
+    populate('paper', papers);
+    populate('moulding', mouldings);
+    populate('mat', mats);
+    updateNotesLimit();
+    const fileInput = byId('files');
+    fileInput.accept = [...imageTypes].join(',');
+    fileInput.addEventListener('change', () => {
+      addPhotos(fileInput.files);
+      fileInput.value = '';
+    });
+    const drop = byId('drop');
+    drop.addEventListener('dragover', event => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      drop.setAttribute('data-active', '');
+    });
+    drop.addEventListener('dragleave', event => {
+      if (!drop.contains(event.relatedTarget)) drop.removeAttribute('data-active');
+    });
+    drop.addEventListener('drop', event => {
+      event.preventDefault();
+      drop.removeAttribute('data-active');
+      addPhotos(event.dataTransfer.files);
+    });
+    stepButtons.forEach((button, index) => button.addEventListener('click', () => showStep(index)));
+    for (const button of document.querySelectorAll('[data-go]')) {
+      button.addEventListener('click', () => showStep(Number(button.dataset.go)));
+    }
+    byId('photo-next').addEventListener('click', () => showStep(1));
+    byId('customer-name').addEventListener('input', event => event.target.setCustomValidity(''));
+    byId('order-form').addEventListener('submit', submitOrder);
+    showStep(0, false);
+  </script>
+</body>
+</html>
