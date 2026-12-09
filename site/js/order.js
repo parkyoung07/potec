@@ -229,7 +229,7 @@ function showRecommendation(apply) {
     printAdjusted = true;
     runAnalysis();
   }
-  byId('recommendation').textContent = [
+  byId('recommendation').textContent = '추천: ' + [
     sizes[suggestion.size].name, mouldings[suggestion.frame].name, mats[suggestion.mat].name, suggestion.reason
   ].join(' · ');
 }
@@ -301,9 +301,14 @@ function renderPreview() {
     if (template === 'event') container.append(element('p', byId('caption').value.trim()));
   }
   const available = selected.map(index => dpi(photos[index].stats, choice('size').inches)).filter(Boolean);
-  const detail = available.length ? `선택 크기 기준 최저 ${Math.round(Math.min(...available))} DPI` : '인쇄 해상도를 확인할 수 없습니다.';
-  byId('resolution').textContent = available.length < selected.length && available.length
-    ? detail + ' · 일부 사진의 해상도 확인 필요' : detail;
+  const lowest = available.length ? Math.min(...available) : null;
+  const detail = available.length ? `선택 크기 기준 최저 ${Math.round(lowest)} DPI` : '인쇄 해상도를 확인할 수 없습니다.';
+  const warning = lowest === null ? '' : lowest < 100
+    ? ' · 경고: 이 크기로 인쇄하면 많이 흐려집니다. 더 작은 크기를 선택해 주세요.'
+    : lowest < 200 ? ' · 주의: 인쇄 화질이 떨어질 수 있습니다. 더 작은 크기를 권장합니다.' : '';
+  byId('resolution').textContent = (available.length < selected.length && available.length
+    ? detail + ' · 일부 사진의 해상도 확인 필요' : detail) + warning;
+  byId('resolution').classList.toggle('notice', Boolean(warning));
 }
 
 async function loadSettings() {
