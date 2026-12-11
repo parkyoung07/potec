@@ -67,8 +67,8 @@
           <p id="recommendation" role="status"></p>
           <label class="field">크기<select id="size"></select></label>
           <label class="field">용지<select id="paper"></select></label>
-          <label class="field">액자<select id="frame"></select></label>
-          <label class="field">매트<select id="mat"></select></label>
+          <label class="field" id="frame-field">액자<select id="frame"></select></label>
+          <label class="field" id="mat-field">매트<select id="mat"></select></label>
           <p id="resolution"></p>
         </div>
       </div>
@@ -86,6 +86,10 @@
         <label class="check"><input type="checkbox" id="consent" required>개인정보 및 사진 수집·이용에 동의합니다 (필수)</label>
         <label class="check" id="ai-field" hidden><input type="checkbox" id="ai">옛 사진 복원을 위해 선택한 사진을 Google AI로 전송해 처리하는 데 동의합니다 (선택)</label>
         <button id="submit" class="primary" type="submit">주문 접수</button>
+        <div id="upload-status" class="field" hidden>
+          <progress id="upload-progress" max="100" value="0"></progress>
+          <p id="upload-text" role="status"></p>
+        </div>
       </form>
     </section>
     <section data-panel hidden>

@@ -22,6 +22,10 @@ let changedRecommendations = 0;
 for (const [key, choices] of Object.entries(options)) selectOptions(byId(key), choices.map(choice => choice.name));
 const choice = key => options[key][Number(byId(key).value)];
 const selectionLimit = () => templates[template].slice(1, 3);
+// 달력은 액자·매트 없이 제작하므로 해당 선택을 숨기고 '해당 없음'으로 접수한다.
+const framed = () => template !== 'calendar';
+const printKeys = () => framed() ? Object.keys(options) : ['size', 'paper'];
+const choiceName = key => printKeys().includes(key) ? choice(key).name : '해당 없음';
 
 for (const [key, [name, min, max, description]] of Object.entries(templates)) {
   const label = element('label');
@@ -38,6 +42,7 @@ for (const [key, [name, min, max, description]] of Object.entries(templates)) {
   radio.addEventListener('change', () => {
     template = key;
     byId('caption-field').hidden = key !== 'event';
+    byId('frame-field').hidden = byId('mat-field').hidden = !framed();
     selected = selected.slice(0, max);
     previewPage = 0;
     printAdjusted = false;
@@ -51,11 +56,14 @@ function runAnalysis() {
   analysisMs += performance.now() - started;
 }
 
-function recommendations() {
+// fill: '추천 사진으로 채우기'는 괜찮은 사진을 최대 장수까지 채운다.
+// 기본(성과 측정 기준선)은 고객이 고른 장수와 같은 크기로 비교한다.
+function recommendations(fill = false) {
   const [min, max] = selectionLimit();
-  const count = min === max ? max : Math.min(max, Math.max(min, selected.length || analysis.preferred.length));
-  const unique = new Set(analysis.preferred);
-  return [...analysis.preferred, ...analysis.ranked.filter(index => !unique.has(index))]
+  const good = analysis.entries.filter(entry => entry.label === '추천').map(entry => entry.index);
+  const wanted = fill ? good.length : selected.length || analysis.preferred.length;
+  const count = min === max ? max : Math.min(max, Math.max(min, wanted));
+  return [...new Set([...good, ...analysis.preferred, ...analysis.ranked])]
     .slice(0, count).sort((a, b) => a - b);
 }
 
@@ -242,7 +250,9 @@ function showRecommendation(apply) {
     runAnalysis();
   }
   byId('recommendation').textContent = '추천: ' + [
-    sizes[suggestion.size].name, mouldings[suggestion.frame].name, mats[suggestion.mat].name, suggestion.reason
+    sizes[suggestion.size].name,
+    ...(framed() ? [mouldings[suggestion.frame].name, mats[suggestion.mat].name] : []),
+    suggestion.reason
   ].join(' · ');
 }
 
@@ -336,7 +346,7 @@ function confirmation() {
   summary.replaceChildren();
   for (const [title, value] of [
     ['템플릿', templates[template][0]],
-    ['인쇄 선택', Object.keys(options).map(key => choice(key).name).join(' · ')],
+    ['인쇄 선택', printKeys().map(key => choice(key).name).join(' · ')],
     ['선택 사진', selected.map(index => photos[index].file.name).join('\n')],
     ['첨부 원본', `${photos.length}장 · 선택 외 원본도 검수를 위해 첨부됩니다.`],
     ['가격', '가격은 시안과 함께 안내드립니다']
@@ -389,7 +399,7 @@ drop.addEventListener('drop', event => {
   delete drop.dataset.active;
   void addPhotos([...event.dataTransfer.files]);
 });
-byId('fill').addEventListener('click', () => { selected = recommendations(); renderPhotos(); });
+byId('fill').addEventListener('click', () => { selected = recommendations(true); renderPhotos(); });
 byId('edit-photo').addEventListener('change', syncCorrection);
 byId('save-corrected').addEventListener('click', () => working(byId('save-corrected'), byId('save-notice'), saveCorrected));
 for (const key of Object.keys(original)) {
@@ -436,6 +446,33 @@ byId('next').addEventListener('click', () => working(byId('next'), byId('notice'
   showStep(step + 1);
 }));
 
+// fetch는 업로드 진행률을 알 수 없어 XHR로 보내고 진행 막대를 갱신한다.
+function sendOrder(form) {
+  const status = byId('upload-status');
+  const bar = byId('upload-progress');
+  const text = byId('upload-text');
+  const show = ratio => {
+    const percent = Math.round(ratio * 100);
+    bar.value = percent;
+    text.textContent = percent < 100 ? `사진을 올리는 중입니다 ${percent}% · 창을 닫지 마세요.` : '접수를 처리하고 있습니다.';
+  };
+  status.hidden = false;
+  show(0);
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/order');
+    xhr.responseType = 'json';
+    xhr.upload.addEventListener('progress', event => { if (event.lengthComputable) show(event.loaded / event.total); });
+    xhr.addEventListener('load', () => {
+      if (xhr.status >= 200 && xhr.status < 300 && xhr.response?.orderId) resolve(xhr.response);
+      else reject(new Error(xhr.response?.message ?? '요청을 처리하지 못했습니다.'));
+    });
+    xhr.addEventListener('error', () => reject(new Error('네트워크 연결을 확인한 뒤 다시 시도해 주세요.')));
+    xhr.addEventListener('timeout', () => reject(new Error('업로드 시간이 초과되었습니다. 다시 시도해 주세요.')));
+    xhr.send(form);
+  }).finally(() => { status.hidden = true; });
+}
+
 byId('order-form').addEventListener('submit', event => {
   event.preventDefault();
   if (submitting || receivedId) return;
@@ -443,7 +480,7 @@ byId('order-form').addEventListener('submit', event => {
     submitting = true;
     try {
       if (byId('phone').value.replace(/\D/g, '').length < 4) throw new Error('연락처는 숫자 4자리 이상으로 입력해 주세요.');
-      const names = Object.fromEntries(Object.keys(options).map(key => [key, choice(key).name]));
+      const names = Object.fromEntries(Object.keys(options).map(key => [key, choiceName(key)]));
       const order = {
         template, selected,
         customer: Object.fromEntries(['name', 'phone', 'email', 'notes'].map(key => [key, byId(key).value.trim()])),
@@ -464,8 +501,7 @@ byId('order-form').addEventListener('submit', event => {
       const form = new FormData();
       form.append('order', JSON.stringify(order));
       for (const { file } of photos) form.append('photos', file);
-      const response = await request('/api/order', { method: 'POST', body: form });
-      ({ orderId: receivedId } = await response.json());
+      ({ orderId: receivedId } = await sendOrder(form));
       byId('order-id').textContent = receivedId;
       byId('status-link').href = `/status.html?orderId=${encodeURIComponent(receivedId)}`;
       contactLinks(byId('contacts'), settings, receivedId);

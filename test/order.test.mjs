@@ -115,6 +115,27 @@ test('접수 시 원본 바이트, 보정, 선별 및 성과를 저장한다', a
   assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes);
 });
 
+test('달력 주문은 액자·매트를 해당 없음으로 저장한다', async () => {
+  const env = envFor();
+  const photos = Array.from({ length: 12 }, () => imageBlob);
+  const payload = {
+    ...input, template: 'calendar', selected: Array.from({ length: 12 }, (_, index) => index),
+    selections: { ...input.selections, frame: '해당 없음', mat: '해당 없음' },
+    analysis: Array.from({ length: 12 }, () => input.analysis[0]),
+    correction: Array.from({ length: 12 }, () => input.correction[0])
+  };
+  const response = await order({
+    env, request: req('order', 'POST', orderForm(payload, photos), { 'CF-Connecting-IP': '192.0.2.9' })
+  });
+  assert.equal(response.status, 201);
+  const record = await detail(env, (await response.json()).orderId);
+  assert.equal(record.selections.frame, '해당 없음');
+  assert.equal(record.selections.mat, '해당 없음');
+  const framed = { ...input, selections: { ...input.selections, frame: '해당 없음' } };
+  const rejected = await order({ env, request: req('order', 'POST', orderForm(framed), { 'CF-Connecting-IP': '192.0.2.9' }) });
+  assert.equal(rejected.status, 400);
+});
+
 test('동의 누락, 필수 정보 누락, 사진 누락, honeypot, SVG를 거절한다', async () => {
   const env = envFor();
   for (const form of [

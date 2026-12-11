@@ -96,3 +96,4 @@ nav { margin-top: .5rem; }
 .stage .frame { justify-self: center; }
 .photo-card img { margin: 0; }
 @media (max-width: 30rem) { .steps button { font-size: .875rem; } }
+progress { width: 100%; height: .75rem; accent-color: var(--accent); }

@@ -21,7 +21,7 @@ function validateOrder(payload, photoCount) {
   const selections = Object.fromEntries(
     SELECTION_KEYS.map(key => [key, readText(payload?.selections?.[key], 500)])
   );
-  if (!selections.paper || !selections.kelvin || !selections.frame) return null;
+  if (!selections.paper || !selections.kelvin) return null;
   const { template, analysis, correction, metrics, selected, consent } = payload;
   if (typeof template !== 'string' || !Object.hasOwn(templates, template)) return null;
   const [, min, max] = templates[template];
@@ -30,6 +30,10 @@ function validateOrder(payload, photoCount) {
       selected.some(index => !Number.isInteger(index) || index < 0 || index >= photoCount)) return null;
 
   for (const [key, choices] of Object.entries({ size: sizes, paper: papers, frame: mouldings, mat: mats })) {
+    if (template === 'calendar' && (key === 'frame' || key === 'mat')) {
+      selections[key] = '해당 없음';
+      continue;
+    }
     if (!choices.some(choice => choice.name === payload.selections[key])) return null;
     selections[key] = payload.selections[key];
   }
