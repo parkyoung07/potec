@@ -1,6 +1,7 @@
 import { templates, sizes, papers, mouldings, mats, imageTypes, maxPhotoBytes, maxTotalBytes, calendarMonth, aiStyles, aiChoiceValid } from './catalog.js';
 import { analyse, dpi, inspect, loadImage, original, renderCorrection } from './photo.js';
 import { byId, button, contactLinks, download, element, request, selectOptions, working } from './ui.js';
+import { aiKey, aiLabel, requestPreview, takeHandoff } from './ai-client.js';
 
 const panels = [...document.querySelectorAll('[data-panel]')];
 const indicators = [...document.querySelectorAll('[data-step]')];
@@ -182,12 +183,7 @@ async function addPhotos(files) {
 }
 
 const editing = () => photos[Number(byId('edit-photo').value)];
-const aiKey = choice => choice.variant ? `${choice.style}:${choice.variant}` : choice.style;
 const usesAi = () => selected.some(index => photos[index].ai.style !== 'original');
-const aiLabel = choice => {
-  const style = aiStyles[choice.style];
-  return style.variants ? `${style.name} · ${style.variants[choice.variant][0]}` : style.name;
-};
 
 // AI 스타일 카드(사진마다 하나). 템플릿에 맞지 않는 카드는 보이지 않는다.
 function renderStyles() {
@@ -242,47 +238,10 @@ async function makePreview() {
   if (!photo?.image || photo.ai.style === 'original') return;
   if (!byId('ai-consent').checked) throw new Error('AI 미리보기를 보려면 위의 Google AI 전송 동의에 체크해 주세요.');
   const key = aiKey(photo.ai);
-  const small = renderCorrection(photo.image, original, 1024, photo.stats);
-  const blob = await new Promise(resolve => small.toBlob(resolve, 'image/jpeg', 0.9));
-  if (!blob) throw new Error('미리보기용 사진을 만들 수 없습니다.');
-  const form = new FormData();
-  form.set('template', template);
-  form.set('style', photo.ai.style);
-  form.set('variant', photo.ai.variant ?? '');
-  form.set('consent', 'true');
-  form.set('image', blob, 'preview.jpg');
   byId('ai-notice').textContent = 'AI가 미리보기를 만들고 있습니다. 20~40초쯤 걸립니다.';
-  const response = await request('/api/ai-preview', { method: 'POST', body: form });
-  const url = URL.createObjectURL(await response.blob());
-  try {
-    photo.previews[key] = watermark(await loadImage(url));
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  photo.previews[key] = await requestPreview(photo.image, photo.stats, template, photo.ai);
   byId('ai-notice').textContent = '';
   if (aiKey(editing().ai) === key) comparison();
-}
-
-function watermark(image) {
-  const canvas = document.createElement('canvas');
-  const scale = Math.min(1, 850 / Math.max(image.naturalWidth, image.naturalHeight));
-  canvas.width = Math.round(image.naturalWidth * scale);
-  canvas.height = Math.round(image.naturalHeight * scale);
-  const context = canvas.getContext('2d');
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  context.save();
-  context.translate(canvas.width / 2, canvas.height / 2);
-  context.rotate(-Math.PI / 7);
-  context.font = `600 ${Math.round(canvas.width / 16)}px sans-serif`;
-  context.textAlign = 'center';
-  context.fillStyle = 'rgb(255 255 255 / .45)';
-  context.strokeStyle = 'rgb(0 0 0 / .18)';
-  for (let row = -2; row <= 2; row++) {
-    context.fillText('POTEC 미리보기', 0, row * canvas.height / 3.2);
-    context.strokeText('POTEC 미리보기', 0, row * canvas.height / 3.2);
-  }
-  context.restore();
-  return canvas;
 }
 
 function comparison() {
@@ -644,7 +603,7 @@ byId('order-form').addEventListener('submit', event => {
       for (const { file } of photos) form.append('photos', file);
       ({ orderId: receivedId } = await sendOrder(form));
       byId('order-id').textContent = receivedId;
-      byId('status-link').href = `/status.html?orderId=${encodeURIComponent(receivedId)}`;
+      byId('status-link').href = `/status?orderId=${encodeURIComponent(receivedId)}`;
       contactLinks(byId('contacts'), settings, receivedId,
         `${templates[template][0]} · ${printKeys().map(key => choice(key).name).join(' · ')} · 사진 ${selected.length}장`);
       for (const photo of photos) URL.revokeObjectURL(photo.url);
@@ -659,3 +618,38 @@ byId('copy').addEventListener('click', () => working(byId('copy'), byId('notice'
   await navigator.clipboard.writeText(receivedId);
   byId('notice').textContent = '접수번호를 복사했습니다.';
 }));
+
+// 홈에서 템플릿을 골라 들어온 경우(/order?template=...)와 AI 보정 페이지에서 사진을 넘겨받은 경우(/order?from=ai)
+const params = new URLSearchParams(location.search);
+const pick = key => Object.hasOwn(templates, key) && document.querySelector(`input[name=template][value="${key}"]`)?.click();
+pick(params.get('template'));
+if (params.get('from') === 'ai') {
+  void (async () => {
+    const data = await takeHandoff().catch(() => null);
+    if (!(data?.file instanceof Blob)) return;
+    pick(data.template);
+    showStep(1);
+    await addPhotos([data.file]);
+    const index = photos.length - 1;
+    const photo = photos[index];
+    if (!photo) return;
+    if (data.ai && aiChoiceValid(template, data.ai)) photo.ai = data.ai;
+    if (data.preview instanceof Blob && photo.ai.style !== 'original') {
+      const url = URL.createObjectURL(data.preview);
+      try {
+        const image = await loadImage(url);
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        canvas.getContext('2d').drawImage(image, 0, 0);
+        photo.previews[aiKey(photo.ai)] = canvas;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    if (data.consent === true) byId('ai-consent').checked = byId('ai').checked = true;
+    selected = [index];
+    renderPhotos();
+    byId('upload-notice').textContent = 'AI 사진 보정에서 가져온 사진입니다. 필요하면 사진을 더 올려 주세요.';
+  })();
+}

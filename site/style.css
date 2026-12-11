@@ -257,18 +257,19 @@ a.contact:hover { border-color: var(--accent); box-shadow: 0 6px 16px -10px rgb(
    사진·액자 미리보기에는 쓰지 않는다(색 판단 왜곡 방지). 흐림 미지원 기기는 흰 카드로 보인다.
    이 블록만 지우면 이전 디자인으로 돌아간다. */
 :root {
-  --glass: rgb(255 255 255 / .58);
-  --glass-strong: rgb(255 255 255 / .72);
-  --glass-edge: rgb(255 255 255 / .85);
-  --glass-shadow: 0 1px 1px rgb(60 45 30 / .04), 0 8px 24px -12px rgb(60 45 30 / .18);
-  --blur: blur(18px) saturate(1.35);
+  --glass: rgb(255 255 255 / .38);
+  --glass-strong: rgb(255 255 255 / .55);
+  --glass-edge: rgb(255 255 255 / .9);
+  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 1px 2px rgb(60 45 30 / .06), 0 12px 32px -14px rgb(60 45 30 / .32);
+  --blur: blur(22px) saturate(1.6);
 }
 body {
   min-height: 100vh;
   background:
-    radial-gradient(38rem 30rem at 8% 6%, rgb(233 214 186 / .55), transparent 70%),
-    radial-gradient(34rem 28rem at 96% 22%, rgb(214 222 220 / .55), transparent 70%),
-    radial-gradient(40rem 32rem at 50% 104%, rgb(236 222 204 / .6), transparent 70%),
+    radial-gradient(36rem 30rem at 6% 4%, rgb(226 196 156 / .85), transparent 70%),
+    radial-gradient(32rem 28rem at 98% 20%, rgb(190 208 204 / .85), transparent 70%),
+    radial-gradient(30rem 26rem at 70% 62%, rgb(232 210 214 / .55), transparent 70%),
+    radial-gradient(40rem 32rem at 30% 104%, rgb(230 208 178 / .8), transparent 70%),
     var(--bg);
   background-attachment: fixed;
 }
@@ -299,7 +300,90 @@ a.contact:hover { background: rgb(255 255 255 / .85); border-color: var(--accent
     -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   }
 }
+/* ───────── 머리글 메뉴 · 홈 · AI 보정 페이지 ───────── */
+a.brand { text-decoration: none; color: var(--ink); }
+.menu { display: flex; gap: .25rem; flex-wrap: wrap; justify-content: flex-end; }
+.menu a { border: 0; padding: .55rem .8rem; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 500; }
+.menu a:hover { color: var(--ink); background: rgb(255 255 255 / .55); }
+.menu a[aria-current=page] { color: var(--ink); background: rgb(255 255 255 / .8); box-shadow: inset 0 0 0 1px var(--glass-edge), 0 4px 12px -8px rgb(60 45 30 / .4); font-weight: 700; }
+@media (max-width: 40rem) {
+  header .wrap { flex-wrap: wrap; row-gap: 0; padding-top: .5rem; }
+  .menu { width: 100%; justify-content: space-between; margin: 0 -.5rem .35rem; width: calc(100% + 1rem); }
+  .menu a { padding: .5rem .6rem; font-size: .875rem; }
+}
+a.button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: .7rem 1.4rem;
+  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--glass-strong);
+  text-decoration: none; color: var(--ink); font-weight: 600;
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+a.button:hover { border-color: var(--accent); color: var(--ink); }
+a.button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+a.button.primary:hover { background: #000; color: #fff; }
+.eyebrow { font-size: .75rem; letter-spacing: .24em; color: var(--gold); font-weight: 600; margin-bottom: .6rem; }
+
+.home { padding-bottom: 4rem; }
+.hero { display: grid; gap: 2.5rem; align-items: center; padding-top: clamp(2.5rem, 7vw, 5rem); padding-bottom: clamp(2rem, 5vw, 3.5rem); }
+@media (min-width: 52rem) { .hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); } }
+.hero h1 { font-size: clamp(2rem, 5.5vw, 3.25rem); line-height: 1.22; }
+.hero .lead { font-size: 1.0625rem; max-width: 32rem; }
+.hero-art { display: grid; place-items: center; padding: clamp(1.5rem, 5vw, 3rem); border-radius: 1rem;
+  background: linear-gradient(160deg, rgb(255 255 255 / .55), rgb(239 235 228 / .7)); box-shadow: var(--glass-shadow);
+  border: 1px solid var(--glass-edge); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.hero-frame { width: min(100%, 22rem); aspect-ratio: 4 / 5; padding: 1.1rem; background: #fff;
+  border: 14px solid #3a2e26; box-shadow: 0 2px 3px rgb(0 0 0 / .2), 0 28px 50px -22px rgb(40 30 20 / .6); }
+.hero-frame > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sample-slot { display: grid; place-items: center; width: 100%; height: 100%; text-align: center; color: var(--muted); font-size: .875rem; letter-spacing: .04em;
+  background: repeating-linear-gradient(135deg, #f7f4ee 0 12px, #f1ece4 12px 24px); }
+
+.section { padding-top: clamp(2.5rem, 6vw, 4rem); }
+.section h2 { font-size: clamp(1.4rem, 3.2vw, 1.875rem); }
+.samples { display: grid; gap: clamp(.75rem, 2vw, 1.25rem); grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); }
+@media (max-width: 40rem) { .samples { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sample figcaption { margin-top: .6rem; font-size: .875rem; color: var(--muted); text-align: center; }
+.sample-frame { aspect-ratio: 4 / 5; padding: clamp(.6rem, 2vw, 1rem); background: var(--wall); border-radius: .5rem; box-shadow: var(--glass-shadow); }
+.sample-frame > img { width: 100%; height: 100%; object-fit: cover; display: block; box-shadow: 0 10px 22px -12px rgb(40 30 20 / .5); }
+
+.features { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+.feature {
+  display: grid; gap: .35rem; align-content: start; padding: 1.25rem; border-radius: .6rem; text-decoration: none; color: var(--ink);
+  background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); transition: background .15s, border-color .15s;
+}
+.feature:hover { background: rgb(255 255 255 / .85); border-color: var(--accent); color: var(--ink); }
+.feature-mark { color: var(--gold); font-size: 1.1rem; }
+.feature strong { font-family: var(--serif); font-size: 1.0625rem; font-weight: 600; }
+.feature span:last-child { color: var(--muted); font-size: .9375rem; }
+
+.process { counter-reset: proc; list-style: none; padding: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+.process li { counter-increment: proc; display: grid; gap: .35rem; padding: 1.25rem; border-top: 2px solid var(--accent); background: rgb(255 255 255 / .35); }
+.process li::before { content: "0" counter(proc); font-family: var(--serif); color: var(--gold); font-size: .875rem; letter-spacing: .1em; }
+.process strong { font-family: var(--serif); font-size: 1.0625rem; }
+.process span { color: var(--muted); font-size: .9375rem; }
+
+.site-footer { margin-top: 2rem; padding: 2.5rem 0 3rem; border-top: 1px solid var(--line); background: rgb(255 255 255 / .4); font-size: .875rem; color: var(--muted); }
+.site-footer .brand { margin-bottom: 1rem; color: var(--ink); }
+.site-footer .business { display: grid; gap: .35rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  margin: 0; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.site-footer .business div { display: flex; gap: .75rem; }
+.site-footer .business dt { font-weight: 600; color: var(--ink); min-width: 8.5rem; }
+.site-footer .business dd { margin: 0; }
+.site-footer .fine { margin-top: 1.25rem; font-size: .8125rem; }
+
+.cta { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1.25rem; border-radius: .6rem;
+  background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.cta > div { display: grid; gap: .25rem; flex: 1 1 18rem; }
+.cta strong { font-family: var(--serif); font-size: 1.125rem; }
+.cta span { color: var(--muted); font-size: .9375rem; }
+
 /* 흐림 미지원·투명도 줄이기 설정: 불투명 카드로 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .feature, .cta, .hero-art, a.button:not(.primary) { background: var(--surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .feature, .cta, .hero-art, a.button:not(.primary) { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   header, #navigation, .choice, .style-card, .contact, .drop, dl, .pill { background: var(--surface); }
 }
