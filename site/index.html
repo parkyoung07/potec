@@ -8,7 +8,7 @@
   <script type="module" src="/js/order.js"></script>
 </head>
 <body>
-  <header><div class="wrap"><p class="brand">POTEC</p><nav><a href="/status.html">접수번호로 시안 확인</a></nav></div></header>
+  <header><div class="wrap"><p class="brand">POTEC<small>FINE ART PRINT &amp; FRAME</small></p><nav><a href="/status.html">접수번호로 시안 확인</a></nav></div></header>
   <main class="wrap">
     <ol class="steps" aria-label="주문 단계">
       <li><button type="button" data-step="0" aria-current="step">템플릿</button></li>
@@ -18,7 +18,8 @@
       <li><button type="button" data-step="4" disabled>접수</button></li>
     </ol>
     <section data-panel>
-      <h1 tabindex="-1">템플릿 선택</h1>
+      <h1 tabindex="-1">어떤 작품을 만들까요</h1>
+      <p class="lead">템플릿을 고르면 사진 선택부터 보정, 액자 미리보기까지 차례로 안내합니다.</p>
       <div id="templates" class="grid content"></div>
       <label class="field content" id="caption-field" hidden>대회·행사 문구<input id="caption" maxlength="150"></label>
     </section>
