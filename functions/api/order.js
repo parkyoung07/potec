@@ -1,4 +1,4 @@
-import { templates, sizes, papers, mouldings, mats, maxTotalBytes, maxPhotoBytes } from '../../site/js/catalog.js';
+import { templates, sizes, papers, mouldings, mats, maxTotalBytes, maxPhotoBytes, aiChoiceValid } from '../../site/js/catalog.js';
 import { counterKey, fail as errorResponse, ip, reserve, release, validPhoto, json, orderKey, writeRecord } from './_shared.js';
 import { getSettings } from './settings.js';
 
@@ -50,6 +50,10 @@ function validateOrder(payload, photoCount) {
       analysis.some(item => !['추천', '확인 필요', '비슷한 사진'].includes(item?.label) ||
         typeof item.reason !== 'string' || item.reason.length > 500 ||
         !Number.isInteger(item.group) || item.group < 0 || item.group >= photoCount)) return null;
+  const ai = payload.ai ?? Array.from({ length: photoCount }, () => ({ style: 'original' }));
+  if (!Array.isArray(ai) || ai.length !== photoCount || ai.some(choice => !aiChoiceValid(template, choice))) return null;
+  const usesAi = ai.some(choice => choice.style !== 'original');
+  if (usesAi && consent?.ai !== true) return null;
   if (!Number.isFinite(metrics?.analysisMs) || metrics.analysisMs < 0 ||
       !Number.isInteger(metrics.changedRecommendations) || metrics.changedRecommendations < 0 ||
       metrics.changedRecommendations > photoCount) return null;
@@ -59,7 +63,8 @@ function validateOrder(payload, photoCount) {
     analysis: analysis.map(({ label, reason, group }) => ({ label, reason, group })),
     correction: correction.map(({ mode, brightness, contrast }) => ({ mode, brightness, contrast })),
     metrics: { analysisMs: metrics.analysisMs, changedRecommendations: metrics.changedRecommendations },
-    consent: { privacy: true, ai: template === 'restoration' && consent.ai === true },
+    ai: ai.map(({ style, variant }) => (variant ? { style, variant } : { style })),
+    consent: { privacy: true, ai: (template === 'restoration' || usesAi) && consent.ai === true },
     status: '접수'
   };
 }

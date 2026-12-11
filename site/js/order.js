@@ -1,4 +1,4 @@
-import { templates, sizes, papers, mouldings, mats, imageTypes, maxPhotoBytes, maxTotalBytes, calendarMonth } from './catalog.js';
+import { templates, sizes, papers, mouldings, mats, imageTypes, maxPhotoBytes, maxTotalBytes, calendarMonth, aiStyles, aiChoiceValid } from './catalog.js';
 import { analyse, dpi, inspect, loadImage, original, renderCorrection } from './photo.js';
 import { byId, button, contactLinks, download, element, request, selectOptions, working } from './ui.js';
 
@@ -160,7 +160,7 @@ async function addPhotos(files) {
         continue;
       }
       total += file.size;
-      const photo = { file, url: URL.createObjectURL(file), correction: { ...original } };
+      const photo = { file, url: URL.createObjectURL(file), correction: { ...original }, ai: { style: 'original' }, previews: {} };
       const start = performance.now();
       try {
         photo.image = await loadImage(photo.url);
@@ -181,23 +181,144 @@ async function addPhotos(files) {
   }
 }
 
+const editing = () => photos[Number(byId('edit-photo').value)];
+const aiKey = choice => choice.variant ? `${choice.style}:${choice.variant}` : choice.style;
+const usesAi = () => selected.some(index => photos[index].ai.style !== 'original');
+const aiLabel = choice => {
+  const style = aiStyles[choice.style];
+  return style.variants ? `${style.name} · ${style.variants[choice.variant][0]}` : style.name;
+};
+
+// AI 스타일 카드(사진마다 하나). 템플릿에 맞지 않는 카드는 보이지 않는다.
+function renderStyles() {
+  const photo = editing();
+  const container = byId('styles');
+  container.replaceChildren();
+  if (!photo) return;
+  for (const [key, style] of Object.entries(aiStyles)) {
+    if (style.templates && !style.templates.includes(template)) continue;
+    const label = element('label');
+    label.className = 'choice style-card';
+    label.dataset.style = key;
+    const radio = element('input');
+    radio.type = 'radio';
+    radio.name = 'style';
+    radio.value = key;
+    radio.checked = photo.ai.style === key;
+    radio.disabled = !photo.image && key !== 'original';
+    const copy = element('span');
+    copy.append(element('strong', style.name), element('p', style.description));
+    label.append(radio, copy);
+    container.append(label);
+    radio.addEventListener('change', () => {
+      photo.ai = style.variants ? { style: key, variant: Object.keys(style.variants)[0] } : { style: key };
+      byId('ai-notice').textContent = '';
+      syncCorrection();
+    });
+  }
+  const style = aiStyles[photo.ai.style];
+  const variants = byId('variants');
+  variants.hidden = !style.variants;
+  variants.replaceChildren();
+  for (const [key, [name]] of Object.entries(style.variants ?? {})) {
+    const label = element('label');
+    label.className = 'pill';
+    const radio = element('input');
+    radio.type = 'radio';
+    radio.name = 'variant';
+    radio.value = key;
+    radio.checked = photo.ai.variant === key;
+    radio.addEventListener('change', () => { photo.ai = { ...photo.ai, variant: key }; syncCorrection(); });
+    label.append(radio, element('span', name));
+    variants.append(label);
+  }
+  byId('ai-consent-field').hidden = photo.ai.style === 'original';
+  byId('apply-all').hidden = selected.length < 2;
+}
+
+// 미리보기용으로 줄인 사진을 서버로 보내 AI 결과를 받고, 워터마크를 입혀 보관한다.
+async function makePreview() {
+  const photo = editing();
+  if (!photo?.image || photo.ai.style === 'original') return;
+  if (!byId('ai-consent').checked) throw new Error('AI 미리보기를 보려면 위의 Google AI 전송 동의에 체크해 주세요.');
+  const key = aiKey(photo.ai);
+  const small = renderCorrection(photo.image, original, 1024, photo.stats);
+  const blob = await new Promise(resolve => small.toBlob(resolve, 'image/jpeg', 0.9));
+  if (!blob) throw new Error('미리보기용 사진을 만들 수 없습니다.');
+  const form = new FormData();
+  form.set('template', template);
+  form.set('style', photo.ai.style);
+  form.set('variant', photo.ai.variant ?? '');
+  form.set('consent', 'true');
+  form.set('image', blob, 'preview.jpg');
+  byId('ai-notice').textContent = 'AI가 미리보기를 만들고 있습니다. 20~40초쯤 걸립니다.';
+  const response = await request('/api/ai-preview', { method: 'POST', body: form });
+  const url = URL.createObjectURL(await response.blob());
+  try {
+    photo.previews[key] = watermark(await loadImage(url));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  byId('ai-notice').textContent = '';
+  if (aiKey(editing().ai) === key) comparison();
+}
+
+function watermark(image) {
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(1, 850 / Math.max(image.naturalWidth, image.naturalHeight));
+  canvas.width = Math.round(image.naturalWidth * scale);
+  canvas.height = Math.round(image.naturalHeight * scale);
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  context.save();
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.rotate(-Math.PI / 7);
+  context.font = `600 ${Math.round(canvas.width / 16)}px sans-serif`;
+  context.textAlign = 'center';
+  context.fillStyle = 'rgb(255 255 255 / .45)';
+  context.strokeStyle = 'rgb(0 0 0 / .18)';
+  for (let row = -2; row <= 2; row++) {
+    context.fillText('POTEC 미리보기', 0, row * canvas.height / 3.2);
+    context.strokeText('POTEC 미리보기', 0, row * canvas.height / 3.2);
+  }
+  context.restore();
+  return canvas;
+}
+
 function comparison() {
-  const photo = photos[Number(byId('edit-photo').value)];
+  const photo = editing();
   const container = byId('comparison');
   container.replaceChildren();
   if (!photo) return;
-  for (const [label, correction] of [['원본', original], ['보정 적용', photo.correction]]) {
-    const figure = element('figure');
-    figure.append(photo.image ? renderCorrection(photo.image, correction, 850, photo.stats) : element('p', '이 브라우저에서 미리볼 수 없습니다.'));
-    figure.append(element('figcaption', label));
-    container.append(figure);
+  const figure = (content, label) => {
+    const node = element('figure');
+    node.append(content, element('figcaption', label));
+    container.append(node);
+  };
+  const unavailable = () => element('p', '이 브라우저에서 미리볼 수 없습니다.');
+  figure(photo.image ? renderCorrection(photo.image, original, 850, photo.stats) : unavailable(), '원본');
+  if (photo.ai.style === 'original') {
+    figure(photo.image ? renderCorrection(photo.image, photo.correction, 850, photo.stats) : unavailable(), '인쇄될 사진');
+    return;
   }
+  const preview = photo.previews[aiKey(photo.ai)];
+  if (preview) {
+    figure(preview, `${aiLabel(photo.ai)} 미리보기`);
+    return;
+  }
+  const placeholder = element('div');
+  placeholder.className = 'ai-placeholder';
+  placeholder.append(element('strong', aiLabel(photo.ai)), element('p', '버튼을 누르면 AI 결과를 미리 볼 수 있습니다.'));
+  const make = button('AI 미리보기 만들기', () => working(make, byId('ai-notice'), makePreview));
+  make.className = 'primary';
+  placeholder.append(make);
+  figure(placeholder, 'AI 결과');
 }
 
 function syncCorrection() {
-  const edit = byId('edit-photo');
-  const photo = photos[Number(edit.value)];
+  const photo = editing();
   if (!photo) return;
+  renderStyles();
   for (const key of Object.keys(original)) {
     byId(key).value = photo.correction[key];
     byId(key).disabled = !photo.image;
@@ -260,8 +381,17 @@ function previewPhoto(index, framed) {
   const photo = photos[index];
   const print = element('div');
   print.className = framed ? 'print' : '';
-  print.append(photo?.image ? renderCorrection(photo.image, photo.correction, 720, photo.stats)
-    : element('p', '미리보기 없음'));
+  const aiPreview = photo?.ai.style !== 'original' && photo?.previews[aiKey(photo.ai)];
+  if (aiPreview) {
+    const copy = document.createElement('canvas');
+    copy.width = aiPreview.width;
+    copy.height = aiPreview.height;
+    copy.getContext('2d').drawImage(aiPreview, 0, 0);
+    print.append(copy);
+  } else {
+    print.append(photo?.image ? renderCorrection(photo.image, photo.correction, 720, photo.stats)
+      : element('p', '미리보기 없음'));
+  }
   if (!framed) return print;
   const frame = element('div');
   frame.className = 'frame';
@@ -347,7 +477,8 @@ function confirmation() {
   for (const [title, value] of [
     ['템플릿', templates[template][0]],
     ['인쇄 선택', printKeys().map(key => choice(key).name).join(' · ')],
-    ['선택 사진', selected.map(index => photos[index].file.name).join('\n')],
+    ['선택 사진', selected.map(index => photos[index].file.name +
+      (photos[index].ai.style === 'original' ? '' : ` · ${aiLabel(photos[index].ai)}`)).join('\n')],
     ['첨부 원본', `${photos.length}장 · 선택 외 원본도 검수를 위해 첨부됩니다.`],
     ['가격', '가격은 시안과 함께 안내드립니다']
   ]) {
@@ -355,7 +486,8 @@ function confirmation() {
     row.append(element('dt', title), element('dd', value));
     summary.append(row);
   }
-  byId('ai-field').hidden = template !== 'restoration';
+  byId('ai-field').hidden = template !== 'restoration' && !usesAi();
+  if (usesAi()) byId('ai').checked ||= byId('ai-consent').checked;
 }
 
 function showStep(next) {
@@ -376,6 +508,7 @@ function showStep(next) {
     renderPhotos();
   }
   if (step === 2) {
+    for (const photo of photos) if (!aiChoiceValid(template, photo.ai)) photo.ai = { style: 'original' };
     byId('edit-photo').replaceChildren(...selected.map(index => new Option(photos[index].file.name, index)));
     syncCorrection();
   }
@@ -401,6 +534,12 @@ drop.addEventListener('drop', event => {
 });
 byId('fill').addEventListener('click', () => { selected = recommendations(true); renderPhotos(); });
 byId('edit-photo').addEventListener('change', syncCorrection);
+byId('ai-consent').addEventListener('change', () => { byId('ai').checked = byId('ai-consent').checked; });
+byId('apply-all').addEventListener('click', () => {
+  const { ai } = editing();
+  for (const index of selected) if (photos[index].image) photos[index].ai = { ...ai };
+  byId('ai-notice').textContent = `${aiLabel(ai)} 스타일을 고른 사진 ${selected.length}장에 적용했습니다.`;
+});
 byId('save-corrected').addEventListener('click', () => working(byId('save-corrected'), byId('save-notice'), saveCorrected));
 for (const key of Object.keys(original)) {
   byId(key).addEventListener('input', () => {
@@ -480,6 +619,7 @@ byId('order-form').addEventListener('submit', event => {
     submitting = true;
     try {
       if (byId('phone').value.replace(/\D/g, '').length < 4) throw new Error('연락처는 숫자 4자리 이상으로 입력해 주세요.');
+      if (usesAi() && !byId('ai').checked) throw new Error('AI 스타일을 고른 사진이 있어 Google AI 처리 동의가 필요합니다.');
       const names = Object.fromEntries(Object.keys(options).map(key => [key, choiceName(key)]));
       const order = {
         template, selected,
@@ -495,6 +635,7 @@ byId('order-form').addEventListener('submit', event => {
           analysisMs: Math.round(analysisMs),
           changedRecommendations
         },
+        ai: photos.map((photo, index) => selected.includes(index) ? photo.ai : { style: 'original' }),
         consent: { privacy: byId('consent').checked, ai: byId('ai').checked },
         honeypot: byId('honeypot').value
       };

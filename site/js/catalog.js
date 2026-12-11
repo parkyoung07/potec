@@ -40,7 +40,49 @@ export const templates = {
   calendar: ['사진 달력', 12, 12, '2027년 1월부터 12월까지 월별 사진 한 장']
 };
 
-export const statuses = ['접수', '검수 중', '시안 도착', '수정 요청', '확정', '제작 중', '발송 완료'];
+// AI 스타일: 고객은 카드 하나만 고른다. 프롬프트는 서버(Gemini 호출)에서만 쓰인다.
+// 특정 회사·작가의 화풍 이름은 쓰지 않는다(저작권·브랜드 위험).
+const keepIdentity = '인물의 얼굴 형태, 이목구비와 특징을 바꾸지 말고 원래 구도와 신원을 보존해 주세요.';
+export const aiStyles = {
+  original: { name: '원본 그대로', description: '손대지 않고 그대로 인쇄합니다' },
+  sharpen: {
+    name: 'AI 선명하게', description: '흐림과 노이즈를 줄여 큰 액자도 또렷하게',
+    prompt: `이 사진의 흐림과 노이즈를 줄이고 디테일을 자연스럽게 살려 고해상도로 선명하게 만들어 주세요. 색감은 원본에 가깝게 유지하세요. ${keepIdentity}`
+  },
+  restore: {
+    name: 'AI 컬러 복원', description: '흑백·바랜 사진을 컬러로, 긁힘과 얼룩 제거',
+    prompt: `옛 사진의 얼룩, 긁힘과 색 바램을 자연스럽게 복원하고, 흑백이면 시대에 맞는 자연스러운 색으로 채색해 주세요. ${keepIdentity}`
+  },
+  paint: {
+    name: 'AI 그림으로', description: '사진을 액자에 어울리는 그림으로',
+    variants: {
+      oil: ['유화', `이 사진을 붓 터치가 살아 있는 고전 유화 작품으로 바꿔 주세요. ${keepIdentity}`],
+      watercolor: ['수채화', `이 사진을 맑고 부드러운 수채화 작품으로 바꿔 주세요. ${keepIdentity}`],
+      pencil: ['연필 소묘', `이 사진을 섬세한 흑연 연필 소묘 작품으로 바꿔 주세요. ${keepIdentity}`]
+    }
+  },
+  attire: {
+    name: 'AI 의상·배경 정돈', description: '단정한 정장·한복과 깔끔한 배경', templates: ['longevity'],
+    variants: {
+      suit: ['정장', `인물의 옷을 단정한 짙은 색 정장으로 바꾸고 배경을 부드러운 단색 스튜디오 배경으로 정리해 주세요. ${keepIdentity}`],
+      hanbok: ['한복', `인물의 옷을 단아한 전통 한복으로 바꾸고 배경을 부드러운 단색 스튜디오 배경으로 정리해 주세요. ${keepIdentity}`]
+    }
+  }
+};
+export const restorationPrompt = `옛 사진의 얼룩, 긁힘과 색 바램을 자연스럽게 복원해 주세요. ${keepIdentity}`;
+
+// 주어진 템플릿에서 고를 수 있는 스타일인지, 그리고 프롬프트를 돌려준다(없으면 null).
+export function aiPrompt(template, choice) {
+  const style = aiStyles[choice?.style];
+  if (!style || choice.style === 'original') return null;
+  if (style.templates && !style.templates.includes(template)) return null;
+  if (style.variants) return style.variants[choice.variant]?.[1] ?? null;
+  return choice.variant ? null : style.prompt;
+}
+export const aiChoiceValid = (template, choice) =>
+  choice?.style === 'original' ? !choice.variant : aiPrompt(template, choice) !== null;
+
+export const statuses =['접수', '검수 중', '시안 도착', '수정 요청', '확정', '제작 중', '발송 완료'];
 export const maxPhotoBytes = 15 * 1024 * 1024;
 export const maxTotalBytes = 90 * 1024 * 1024;
 

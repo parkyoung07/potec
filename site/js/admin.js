@@ -1,4 +1,4 @@
-import { statuses, templates, maxPhotoBytes } from './catalog.js';
+import { statuses, templates, maxPhotoBytes, aiStyles } from './catalog.js';
 import { loadImage, original, renderCorrection } from './photo.js';
 import { byId, button, download, element, request } from './ui.js';
 
@@ -178,6 +178,11 @@ function photoCards() {
     const correction = order.correction?.[index] ?? original;
     const modes = { original: '원본', auto: '자동', mono: '흑백' };
     card.append(element('p', `보정 ${modes[correction.mode]} · 밝기 ${correction.brightness} · 대비 ${correction.contrast}`));
+    const ai = order.ai?.[index];
+    if (ai && ai.style !== 'original' && aiStyles[ai.style]) {
+      const style = aiStyles[ai.style];
+      card.append(element('p', `AI 스타일: ${style.name}${style.variants ? ` · ${style.variants[ai.variant]?.[0] ?? ''}` : ''}`));
+    }
     for (const [title, action] of [
       ['원본 보기', () => viewOriginal(index)],
       ['원본 내려받기', async () => download(await getImage({ photo: index, download: '' }), photo.name)],
@@ -207,20 +212,20 @@ function restorationControls() {
   const container = byId('restore');
   container.replaceChildren();
   if (!order.restoreConfigured) {
-    container.append(element('p', '복원 후보를 생성하려면 GEMINI_API_KEY와 GEMINI_IMAGE_MODEL을 설정해 주세요.'));
+    container.append(element('p', 'AI 후보를 생성하려면 GEMINI_API_KEY와 GEMINI_IMAGE_MODEL을 설정해 주세요.'));
   } else if (!order.consent?.ai) {
-    container.append(element('p', '이 주문에는 옛 사진 AI 처리 동의가 없습니다.'));
+    container.append(element('p', '이 주문에는 AI 처리 동의가 없습니다.'));
   } else {
     const source = element('select');
-    source.setAttribute('aria-label', '복원할 원본');
+    source.setAttribute('aria-label', 'AI로 처리할 원본');
     const indices = order.selected ?? order.photos.map((_, index) => index);
     source.append(...indices.map(index => new Option(order.photos[index].name, index)));
-    const restore = button('AI 복원 후보 생성', () => operate(restore, async () => {
+    const restore = button('AI 후보 생성(고객이 고른 스타일)', () => operate(restore, async () => {
       const id = order.orderId;
-      notice.textContent = '복원 후보를 생성하고 있습니다.';
+      notice.textContent = 'AI 후보를 생성하고 있습니다. 1분 정도 걸릴 수 있습니다.';
       await api('restore', { method: 'POST', data: { orderId: id, photo: Number(source.value) } });
       await openOrder(id);
-      notice.textContent = '복원 후보를 저장했습니다.';
+      notice.textContent = 'AI 후보를 저장했습니다.';
     }));
     container.append(source, restore);
   }
@@ -229,12 +234,12 @@ function restorationControls() {
     card.className = 'card stack';
     const show = button('후보 보기', () => operate(show, async () => {
       releaseImages(card);
-      card.append(displayBlob(await getImage({ candidate }), '복원 후보'));
+      card.append(displayBlob(await getImage({ candidate }), 'AI 후보'));
     }));
     const use = button('이 후보를 시안으로 등록', () => operate(use, async () => {
       if (window.confirm('이 후보를 고객 시안으로 등록할까요?')) await registerDraft(null, candidate);
     }));
-    card.append(element('p', `복원 후보 ${index + 1}`), show, use);
+    card.append(element('p', `AI 후보 ${index + 1}`), show, use);
     container.append(card);
   }
 }

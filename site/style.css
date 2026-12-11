@@ -132,8 +132,31 @@ progress { width: 100%; height: .5rem; accent-color: var(--gold); }
   #photos .photo-card button { justify-self: start; min-height: 36px; padding: .2rem .7rem; }
 }
 
-/* 3. 보정 */
-.fields:has(#brightness) { max-width: 36rem; }
+/* 3. 보정 — AI 스타일 카드 */
+.fields:has(#brightness), .fields:has(#edit-photo) { max-width: 36rem; }
+.styles { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(12.5rem, 100%), 1fr)); }
+.style-card { flex-direction: column; gap: .5rem; padding: 1.1rem 1.1rem 1.2rem; position: relative; }
+.style-card input { position: absolute; top: 1rem; right: 1rem; margin: 0; }
+.style-card strong { padding-right: 1.75rem; }
+.style-card:not([data-style=original]) strong::before { content: "✦  "; color: var(--gold); }
+.style-card:has(:disabled) { opacity: .5; cursor: default; }
+.variants { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .85rem; }
+.pill { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: .4rem 1rem; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); cursor: pointer; font-size: .9375rem; }
+.pill:has(:checked) { border-color: var(--accent); background: var(--accent); color: #fff; }
+.pill input { accent-color: var(--gold); }
+.ai-placeholder { display: grid; place-items: center; align-content: center; gap: .6rem; min-height: 14rem; padding: 1.25rem; text-align: center; color: var(--muted); background: repeating-linear-gradient(135deg, #f7f4ee 0 12px, #f1ece4 12px 24px); }
+.ai-placeholder strong { font-family: var(--serif); color: var(--ink); font-size: 1.0625rem; }
+@media (max-width: 30rem) {
+  .ai-placeholder { min-height: 10rem; padding: .75rem .5rem; }
+  .ai-placeholder p { display: none; }
+  .ai-placeholder button { padding: .4rem .6rem; font-size: .8125rem; white-space: nowrap; }
+  .ai-placeholder strong { font-size: .9375rem; }
+  .style-card { padding: .85rem 1rem; }
+}
+.manual { border-top: 1px solid var(--line); padding-top: 1rem; }
+.manual summary { cursor: pointer; font-weight: 600; color: var(--muted); min-height: 44px; display: flex; align-items: center; }
+.manual[open] summary { margin-bottom: 1rem; color: var(--ink); }
+.manual .fields { max-width: 36rem; }
 .retouch { min-width: 0; border: 0; margin: 0 0 1rem; padding: 0; }
 .retouch label, .photo-choice { display: flex; align-items: center; gap: .55rem; min-height: 48px; cursor: pointer; }
 .compare, .spread { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }

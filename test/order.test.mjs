@@ -8,6 +8,7 @@ import { onRequestPut as settings } from '../functions/api/admin/settings.js';
 import { onRequestGet as orders, onRequestPatch as review, onRequestDelete as remove } from '../functions/api/admin/orders.js';
 import { onRequestGet as image, onRequestPost as draft } from '../functions/api/admin/images.js';
 import { onRequestPost as restore } from '../functions/api/admin/restore.js';
+import { onRequestPost as aiPreview, PREVIEW_LIMIT } from '../functions/api/ai-preview.js';
 import { mats, mouldings, papers, sizes, maxPhotoBytes } from '../site/js/catalog.js';
 import { analyse, dpi, hamming } from '../site/js/photo.js';
 
@@ -259,6 +260,51 @@ test('주문 삭제 시 원본 및 현재·이전 시안까지 제거한다', as
   assert.equal((await lookup(env, id)).status, 404);
   assert.equal((await admin(image, env, `images?id=${id}&photo=0`)).status, 404);
   assert.equal([...env.ORDER_BUCKET.objects.keys()].filter(key => /^(photos|orders)\//.test(key)).length, 0);
+});
+
+function previewForm(fields) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries({ template: 'family', style: 'paint', variant: 'oil', consent: 'true', ...fields })) {
+    if (value !== undefined) form.set(key, value);
+  }
+  form.set('image', imageBlob, 'preview.jpg');
+  return form;
+}
+const preview = (env, fields, address = '192.0.2.50') =>
+  aiPreview({ env, request: req('ai-preview', 'POST', previewForm(fields), { 'CF-Connecting-IP': address }) });
+
+test('AI 미리보기는 키·동의·스타일을 확인하고 하루 횟수를 제한한다', async t => {
+  const env = envFor();
+  const mockFetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.match(JSON.parse(options.body).contents[0].parts[1].text, /유화|한복/);
+    return Response.json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/jpeg', data: Buffer.from(bytes).toString('base64') } }] } }] });
+  });
+  assert.equal((await preview(env)).status, 503);
+  Object.assign(env, { GEMINI_API_KEY: 'mock-key', GEMINI_IMAGE_MODEL: 'mock-model' });
+  assert.equal((await preview(env, { consent: 'false' })).status, 403);
+  assert.equal((await preview(env, { style: 'attire', variant: 'suit' })).status, 400);  // 장수사진 전용
+  assert.equal((await preview(env, { style: 'paint', variant: 'none' })).status, 400);
+  assert.equal(mockFetch.mock.callCount(), 0);
+  const ok = await preview(env);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get('Content-Type'), 'image/jpeg');
+  assert.equal((await preview(env, { template: 'longevity', style: 'attire', variant: 'hanbok' })).status, 200);
+  for (let i = 2; i < PREVIEW_LIMIT; i++) assert.equal((await preview(env)).status, 200);
+  assert.equal((await preview(env)).status, 429);
+  assert.equal(mockFetch.mock.callCount(), PREVIEW_LIMIT);
+});
+
+test('AI 스타일 주문은 동의가 있어야 하고 사진별 스타일을 저장한다', async () => {
+  const env = envFor();
+  const styled = { ...input, ai: [{ style: 'paint', variant: 'watercolor' }] };
+  const send = payload => order({ env, request: req('order', 'POST', orderForm(payload), { 'CF-Connecting-IP': '192.0.2.60' }) });
+  assert.equal((await send(styled)).status, 400);
+  assert.equal((await send({ ...styled, ai: [{ style: 'attire', variant: 'suit' }], consent: { privacy: true, ai: true } })).status, 400);
+  const response = await send({ ...styled, consent: { privacy: true, ai: true } });
+  assert.equal(response.status, 201);
+  const record = await detail(env, (await response.json()).orderId);
+  assert.deepEqual(record.ai, [{ style: 'paint', variant: 'watercolor' }]);
+  assert.equal(record.consent.ai, true);
 });
 
 test('AI 미설정 및 동의 누락은 외부 호출 없이 중단한다', async t => {
