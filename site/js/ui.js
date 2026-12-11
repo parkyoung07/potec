@@ -32,17 +32,34 @@ export async function request(url, { data, ...options } = {}) {
   return response;
 }
 
-export function contactLinks(container, settings, id) {
+// 접수 후 상담·결제로 이어지는 버튼 3개. 링크는 작업자 화면 '링크·안내 설정'에서 넣는다.
+// 아직 넣지 않은 링크는 자리만 '연결 준비 중'으로 보인다.
+export function contactLinks(container, settings, id, details = '') {
   container.replaceChildren();
-  for (const [title, key] of [['스마트스토어', 'storeUrl'], ['카카오톡 채팅', 'kakaoUrl']]) {
-    if (settings[key]?.startsWith('https://')) container.append(link(title, settings[key]));
+  container.classList.add('contacts');
+  const address = settings.email ? encodeURIComponent(settings.email).replace('%40', '@') : '';
+  const body = [`접수번호: ${id}`, details, '', '문의 내용:'].filter(line => line !== null).join('\n');
+  const slots = [
+    ['store', '스마트스토어에서 결제하기', `결제할 때 배송 메모에 접수번호 ${id}를 적어 주세요.`,
+      settings.storeUrl?.startsWith('https://') ? settings.storeUrl : ''],
+    ['kakao', '카카오톡으로 상담하기', `오픈채팅방에 접수번호 ${id}를 보내 주세요.`,
+      settings.kakaoUrl?.startsWith('https://') ? settings.kakaoUrl : ''],
+    ['mail', '이메일로 문의하기', '접수번호와 주문 내용이 메일에 미리 적혀 있습니다.',
+      address ? `mailto:${address}?subject=${encodeURIComponent(`포텍 주문 문의 ${id}`)}&body=${encodeURIComponent(body)}` : '']
+  ];
+  for (const [kind, title, hint, href] of slots) {
+    const card = element(href ? 'a' : 'div');
+    card.className = `contact contact-${kind}`;
+    if (href) {
+      card.href = href;
+      if (href.startsWith('https://')) { card.target = '_blank'; card.rel = 'noopener'; }
+    } else {
+      card.setAttribute('aria-disabled', 'true');
+    }
+    card.append(element('strong', title), element('span', href ? hint : '연결 준비 중'));
+    container.append(card);
   }
-  if (settings.email) {
-    const address = encodeURIComponent(settings.email).replace('%40', '@');
-    container.append(link('메일 문의', `mailto:${address}?subject=${encodeURIComponent(`포텍 주문 문의 ${id}`)}`));
-  }
-  if (!container.childElementCount) container.textContent = '연락처로 안내드립니다';
-  if (settings.phone) container.append(element('p', `문의 전화 ${settings.phone}`));
+  if (settings.phone) container.append(element('p', `전화 문의 ${settings.phone}`));
 }
 
 export function selectOptions(select, values) {

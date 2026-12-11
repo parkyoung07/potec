@@ -645,7 +645,8 @@ byId('order-form').addEventListener('submit', event => {
       ({ orderId: receivedId } = await sendOrder(form));
       byId('order-id').textContent = receivedId;
       byId('status-link').href = `/status.html?orderId=${encodeURIComponent(receivedId)}`;
-      contactLinks(byId('contacts'), settings, receivedId);
+      contactLinks(byId('contacts'), settings, receivedId,
+        `${templates[template][0]} · ${printKeys().map(key => choice(key).name).join(' · ')} · 사진 ${selected.length}장`);
       for (const photo of photos) URL.revokeObjectURL(photo.url);
       showStep(5);
     } finally {

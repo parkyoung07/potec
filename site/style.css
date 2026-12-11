@@ -228,3 +228,26 @@ dd { margin: 0; white-space: pre-wrap; }
 /* 시안 확인 */
 #lookup { max-width: 28rem; }
 #result { max-width: 44rem; }
+
+/* 접수 완료 — 상담·결제 이어가기 버튼 */
+.contacts { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
+.contact {
+  display: grid; gap: .3rem; align-content: start; min-height: 6rem; padding: 1.1rem 1.2rem 1.1rem 3.6rem; position: relative;
+  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.contact::before {
+  content: ""; position: absolute; left: 1.1rem; top: 1.15rem; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  display: grid; place-items: center; font-size: .8125rem; font-weight: 700; color: #fff;
+}
+.contact-store::before { content: "N"; background: #03c75a; }
+.contact-kakao::before { content: "K"; background: #fee500; color: #3c1e1e; }
+.contact-mail::before { content: "@"; background: var(--accent); }
+.contact strong { font-size: 1.0625rem; }
+.contact span { font-size: .875rem; color: var(--muted); }
+a.contact:hover { border-color: var(--accent); box-shadow: 0 6px 16px -10px rgb(40 30 20 / .4); color: var(--ink); }
+.contact[aria-disabled=true] { border-style: dashed; background: transparent; }
+.contact[aria-disabled=true]::before { filter: grayscale(1); opacity: .45; }
+.contact[aria-disabled=true] strong { color: var(--muted); }
+.contacts p { grid-column: 1 / -1; color: var(--muted); font-size: .9375rem; }
+#status-link { align-self: center; }
