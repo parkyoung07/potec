@@ -1,6 +1,6 @@
 import { templates, sizes, papers, mouldings, mats, imageTypes, maxPhotoBytes, maxTotalBytes, calendarMonth } from './catalog.js';
 import { analyse, dpi, inspect, loadImage, original, renderCorrection } from './photo.js';
-import { byId, button, contactLinks, element, request, selectOptions, working } from './ui.js';
+import { byId, button, contactLinks, download, element, request, selectOptions, working } from './ui.js';
 
 const panels = [...document.querySelectorAll('[data-panel]')];
 const indicators = [...document.querySelectorAll('[data-step]')];
@@ -196,7 +196,19 @@ function syncCorrection() {
     const output = byId(`${key}-value`);
     if (output) output.textContent = photo.correction[key];
   }
+  byId('save-corrected').disabled = !photo.image;
+  byId('save-notice').textContent = '';
   comparison();
+}
+
+async function saveCorrected() {
+  const photo = photos[Number(byId('edit-photo').value)];
+  if (!photo?.image) throw new Error('이 브라우저에서 열 수 없는 사진은 내려받을 수 없습니다.');
+  const canvas = renderCorrection(photo.image, photo.correction, Infinity, photo.stats);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+  if (!blob) throw new Error('보정 파일을 만들 수 없습니다.');
+  download(blob, `${photo.file.name.replace(/\.[^.]+$/, '')}-보정.jpg`);
+  byId('save-notice').textContent = '보정본을 내려받았습니다.';
 }
 
 function suggestPrint() {
@@ -379,6 +391,7 @@ drop.addEventListener('drop', event => {
 });
 byId('fill').addEventListener('click', () => { selected = recommendations(); renderPhotos(); });
 byId('edit-photo').addEventListener('change', syncCorrection);
+byId('save-corrected').addEventListener('click', () => working(byId('save-corrected'), byId('save-notice'), saveCorrected));
 for (const key of Object.keys(original)) {
   byId(key).addEventListener('input', () => {
     const photo = photos[Number(byId('edit-photo').value)];
