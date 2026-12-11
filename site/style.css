@@ -251,3 +251,60 @@ a.contact:hover { border-color: var(--accent); box-shadow: 0 6px 16px -10px rgb(
 .contact[aria-disabled=true] strong { color: var(--muted); }
 .contacts p { grid-column: 1 / -1; color: var(--muted); font-size: .9375rem; }
 #status-link { align-self: center; }
+
+/* ───────── 글라스 효과 (절제형) ─────────
+   배경에 옅은 따뜻한 번짐을 깔고, 머리글·하단 바·선택 카드·상담 버튼만 반투명 유리로 만든다.
+   사진·액자 미리보기에는 쓰지 않는다(색 판단 왜곡 방지). 흐림 미지원 기기는 흰 카드로 보인다.
+   이 블록만 지우면 이전 디자인으로 돌아간다. */
+:root {
+  --glass: rgb(255 255 255 / .58);
+  --glass-strong: rgb(255 255 255 / .72);
+  --glass-edge: rgb(255 255 255 / .85);
+  --glass-shadow: 0 1px 1px rgb(60 45 30 / .04), 0 8px 24px -12px rgb(60 45 30 / .18);
+  --blur: blur(18px) saturate(1.35);
+}
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(38rem 30rem at 8% 6%, rgb(233 214 186 / .55), transparent 70%),
+    radial-gradient(34rem 28rem at 96% 22%, rgb(214 222 220 / .55), transparent 70%),
+    radial-gradient(40rem 32rem at 50% 104%, rgb(236 222 204 / .6), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+header {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--glass-strong); border-bottom: 1px solid rgb(255 255 255 / .7);
+  box-shadow: 0 1px 0 rgb(60 45 30 / .06);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.choice, .style-card, .contact, .drop, dl {
+  background: var(--glass); border-color: var(--glass-edge); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.choice { border-radius: .6rem; }
+.choice:hover { border-color: #fff; background: var(--glass-strong); }
+.choice:has(:checked) { background: rgb(255 255 255 / .85); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--glass-shadow); }
+.contact { border-radius: .6rem; }
+a.contact:hover { background: rgb(255 255 255 / .85); border-color: var(--accent); }
+.contact[aria-disabled=true] { background: rgb(255 255 255 / .3); border-color: var(--line-strong); box-shadow: none; }
+.drop { border: 1px dashed var(--line-strong); border-radius: .6rem; }
+.pill { background: var(--glass); border-color: var(--glass-edge); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.pill:has(:checked) { background: var(--accent); border-color: var(--accent); }
+.steps button { border-top-color: rgb(207 198 184 / .6); }
+@media (max-width: 40rem) {
+  #navigation {
+    background: var(--glass-strong); border-top: 1px solid rgb(255 255 255 / .8);
+    box-shadow: 0 -6px 20px -14px rgb(60 45 30 / .3);
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  }
+}
+/* 흐림 미지원·투명도 줄이기 설정: 불투명 카드로 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  header, #navigation, .choice, .style-card, .contact, .drop, dl, .pill { background: var(--surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  header, #navigation, .choice, .style-card, .contact, .drop, dl, .pill {
+    background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+}
