@@ -1,6 +1,12 @@
 import { fail, json, readRecord } from './_shared.js';
 
-export const defaults = { storeUrl: '', kakaoUrl: '', email: '', phone: '', retentionDays: 30 };
+export const defaults = {
+  storeUrl: '',
+  kakaoUrl: 'https://open.kakao.com/o/sxibQ50i',
+  email: 'framemaster1991@gmail.com',
+  phone: '010-5343-7808',
+  retentionDays: 30
+};
 
 export function validateSettings(input) {
   const output = {};

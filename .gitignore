@@ -7,6 +7,9 @@
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
 config.js
 
 # 2. 인증서 및 시크릿 파일
