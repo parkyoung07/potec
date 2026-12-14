@@ -327,22 +327,20 @@ a.button.primary:hover { background: #000; color: #fff; }
 @media (min-width: 52rem) { .hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); } }
 .hero h1 { font-size: clamp(2rem, 5.5vw, 3.25rem); line-height: 1.22; }
 .hero .lead { font-size: 1.0625rem; max-width: 32rem; }
-.hero-art { display: grid; place-items: center; padding: clamp(1.5rem, 5vw, 3rem); border-radius: 1rem;
-  background: linear-gradient(160deg, rgb(255 255 255 / .55), rgb(239 235 228 / .7)); box-shadow: var(--glass-shadow);
-  border: 1px solid var(--glass-edge); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
-.hero-frame { width: min(100%, 22rem); aspect-ratio: 4 / 5; padding: 1.1rem; background: #fff;
-  border: 14px solid #3a2e26; box-shadow: 0 2px 3px rgb(0 0 0 / .2), 0 28px 50px -22px rgb(40 30 20 / .6); }
-.hero-frame > img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.sample-slot { display: grid; place-items: center; width: 100%; height: 100%; text-align: center; color: var(--muted); font-size: .875rem; letter-spacing: .04em;
-  background: repeating-linear-gradient(135deg, #f7f4ee 0 12px, #f1ece4 12px 24px); }
+.hero-art img { display: block; width: 100%; height: auto; border-radius: 1rem; box-shadow: var(--glass-shadow); }
+.hero-art figcaption, .shots figcaption, .works figcaption, .fine-note { margin-top: .5rem; font-size: .8125rem; color: var(--muted); text-align: center; }
 
 .section { padding-top: clamp(2.5rem, 6vw, 4rem); }
 .section h2 { font-size: clamp(1.4rem, 3.2vw, 1.875rem); }
-.samples { display: grid; gap: clamp(.75rem, 2vw, 1.25rem); grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); }
-@media (max-width: 40rem) { .samples { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.sample figcaption { margin-top: .6rem; font-size: .875rem; color: var(--muted); text-align: center; }
-.sample-frame { aspect-ratio: 4 / 5; padding: clamp(.6rem, 2vw, 1rem); background: var(--wall); border-radius: .5rem; box-shadow: var(--glass-shadow); }
-.sample-frame > img { width: 100%; height: 100%; object-fit: cover; display: block; box-shadow: 0 10px 22px -12px rgb(40 30 20 / .5); }
+/* 사진 묶음: 실물 컷(.shots)과 4컷 줄(.works) */
+.shots { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.shots .wide { grid-column: 1 / -1; }
+.works { display: grid; gap: .75rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.shots img, .works img { display: block; width: 100%; height: auto; border-radius: .6rem; }
+.shots figure:not(.wide) img { height: clamp(9rem, 28vw, 22rem); object-fit: cover; }
+.works img { aspect-ratio: 4 / 5; object-fit: cover; }
+@media (max-width: 40rem) { .works { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fine-note { text-align: left; }
 
 .features { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
 .feature {
@@ -379,10 +377,10 @@ a.button.primary:hover { background: #000; color: #fff; }
 
 /* 흐림 미지원·투명도 줄이기 설정: 불투명 카드로 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .feature, .cta, .hero-art, a.button:not(.primary) { background: var(--surface); }
+  .feature, .cta, a.button:not(.primary) { background: var(--surface); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .feature, .cta, .hero-art, a.button:not(.primary) { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .feature, .cta, a.button:not(.primary) { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   header, #navigation, .choice, .style-card, .contact, .drop, dl, .pill { background: var(--surface); }
