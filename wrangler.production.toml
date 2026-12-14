@@ -1,0 +1,17 @@
+# potecai.net 운영 배포 설정 (비밀값은 여기 적지 않는다)
+# 배포: npx wrangler pages functions build --outdir=.wrangler/prod
+#       npx wrangler deploy -c wrangler.production.toml
+# 되돌리기: npx wrangler rollback <이전 버전 ID> --name curly-breeze-c7d8
+name = "curly-breeze-c7d8"   # potecai.net 도메인이 연결된 Worker
+account_id = "68c5732dcdbf8f40e1caf25e52da0b55"
+main = ".wrangler/prod/index.js"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "site"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[r2_buckets]]
+binding = "ORDER_BUCKET"
+bucket_name = "potec-orders"
