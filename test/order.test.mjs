@@ -328,6 +328,7 @@ test('동의한 복원 주문은 모의 Gemini 이미지를 비공개 시안 후
     const [part, prompt] = JSON.parse(options.body).contents[0].parts;
     assert.equal(part.inlineData.data, encoded);
     assert.match(prompt.text, /얼굴 형태/);
+    assert.match(JSON.parse(options.body).generationConfig.imageConfig.imageSize, /^(2K|4K)$/);
     return Response.json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/jpeg', data: encoded } }] } }] });
   });
   const response = await admin(restore, env, 'restore', 'POST', { orderId, photo: 0 });

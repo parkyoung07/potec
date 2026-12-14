@@ -1,6 +1,6 @@
 import { fail, getOrder, json, orderKey, storeImage, writeRecord } from '../_shared.js';
 import { aiConfigured, generateImage } from '../_gemini.js';
-import { aiPrompt, restorationPrompt } from '../../../site/js/catalog.js';
+import { aiPrompt, restorationPrompt, sizes } from '../../../site/js/catalog.js';
 
 export const restoreConfigured = aiConfigured;
 
@@ -22,9 +22,12 @@ export async function onRequestPost({ request, env }) {
   }
   const object = await bucket.get(photo.key);
   if (!object) return fail('원본을 찾을 수 없습니다.', 404);
+  // 인쇄용 후보: 긴 변이 10인치를 넘는 주문은 4K, 그 이하는 2K.
+  const inches = sizes.find(size => size.name === order.selections?.size)?.inches;
+  const imageSize = inches && Math.max(...inches) <= 10 ? '2K' : '4K';
   let file;
   try {
-    file = await generateImage(env, new Uint8Array(await object.arrayBuffer()), photo.type, prompt, 'AI 후보');
+    file = await generateImage(env, new Uint8Array(await object.arrayBuffer()), photo.type, prompt, 'AI 후보', imageSize);
   } catch {
     return fail('AI 후보를 생성하지 못했습니다. 원본 형식과 모델 설정을 확인해 주세요.', 502);
   }

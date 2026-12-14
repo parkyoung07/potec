@@ -13,15 +13,16 @@ function base64(bytes) {
 }
 
 // 이미지 한 장과 지시문을 Gemini 이미지 모델에 보내 결과 이미지를 File로 돌려준다. 실패하면 예외.
-export async function generateImage(env, bytes, mimeType, prompt, name = 'AI 결과') {
+// imageSize('2K'·'4K')를 주지 않으면 모델 기본 크기(1K)로 만든다. 큰 크기일수록 비용과 시간이 늘어난다.
+export async function generateImage(env, bytes, mimeType, prompt, name = 'AI 결과', imageSize) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_IMAGE_MODEL}:generateContent`;
   const response = await fetch(url, {
     method: 'POST',
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.timeout(imageSize ? 150000 : 60000),
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify({
       contents: [{ parts: [{ inlineData: { mimeType, data: base64(bytes) } }, { text: prompt }] }],
-      generationConfig: { responseModalities: ['IMAGE'] }
+      generationConfig: { responseModalities: ['IMAGE'], ...(imageSize && { imageConfig: { imageSize } }) }
     })
   });
   if (!response.ok) {
