@@ -43,6 +43,8 @@ export const templates = {
 // AI 스타일: 고객은 카드 하나만 고른다. 프롬프트는 서버(Gemini 호출)에서만 쓰인다.
 // 특정 회사·작가의 화풍 이름은 쓰지 않는다(저작권·브랜드 위험).
 const keepIdentity = '인물의 얼굴 형태, 이목구비와 특징을 바꾸지 말고 원래 구도와 신원을 보존해 주세요.';
+// 액자 상품이라 결과 그림 안에 액자나 테두리가 들어가면 안 된다.
+const noFrame = '액자, 테두리, 여백, 서명, 글자를 그려 넣지 말고 화면 끝까지 채워 주세요.';
 export const aiStyles = {
   original: { name: '원본 그대로', description: '손대지 않고 그대로 인쇄합니다' },
   sharpen: {
@@ -56,16 +58,16 @@ export const aiStyles = {
   paint: {
     name: 'AI 그림으로', description: '사진을 액자에 어울리는 그림으로',
     variants: {
-      oil: ['유화', `이 사진을 붓 터치가 살아 있는 고전 유화 작품으로 바꿔 주세요. ${keepIdentity}`],
-      watercolor: ['수채화', `이 사진을 맑고 부드러운 수채화 작품으로 바꿔 주세요. ${keepIdentity}`],
-      pencil: ['연필 소묘', `이 사진을 섬세한 흑연 연필 소묘 작품으로 바꿔 주세요. ${keepIdentity}`]
+      oil: ['유화', `이 사진을 붓 터치가 살아 있는 고전 유화 작품으로 바꿔 주세요. ${noFrame} ${keepIdentity}`],
+      watercolor: ['수채화', `이 사진을 맑고 부드러운 수채화 작품으로 바꿔 주세요. ${noFrame} ${keepIdentity}`],
+      pencil: ['연필 소묘', `이 사진을 섬세한 흑연 연필 소묘 작품으로 바꿔 주세요. 종이 가장자리나 원본 사진의 테두리가 보이지 않게, 연필 선이 네 변 끝까지 닿게 그려 주세요. ${noFrame} ${keepIdentity}`]
     }
   },
   attire: {
     name: 'AI 의상·배경 정돈', description: '단정한 정장·한복과 깔끔한 배경', templates: ['longevity'],
     variants: {
-      suit: ['정장', `인물의 옷을 단정한 짙은 색 정장으로 바꾸고 배경을 부드러운 단색 스튜디오 배경으로 정리해 주세요. ${keepIdentity}`],
-      hanbok: ['한복', `인물의 옷을 단아한 전통 한복으로 바꾸고 배경을 부드러운 단색 스튜디오 배경으로 정리해 주세요. ${keepIdentity}`]
+      suit: ['정장', `인물의 옷을 단정한 짙은 색 정장으로 바꾸고 배경을 부드러운 단색 스튜디오 배경으로 정리해 주세요. ${noFrame} ${keepIdentity}`],
+      hanbok: ['한복', `인물의 옷을 단아한 전통 한복으로 바꾸고 배경을 부드러운 단색 스튜디오 배경으로 정리해 주세요. ${noFrame} ${keepIdentity}`]
     }
   }
 };
