@@ -359,14 +359,13 @@ a.button.primary:hover { background: #000; color: #fff; }
 .process strong { font-family: var(--serif); font-size: 1.0625rem; }
 .process span { color: var(--muted); font-size: .9375rem; }
 
-.site-footer { margin-top: 2rem; padding: 2.5rem 0 3rem; border-top: 1px solid var(--line); background: rgb(255 255 255 / .4); font-size: .875rem; color: var(--muted); }
-.site-footer .brand { margin-bottom: 1rem; color: var(--ink); }
-.site-footer .business { display: grid; gap: .35rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-  margin: 0; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.site-footer .business div { display: flex; gap: .75rem; }
-.site-footer .business dt { font-weight: 600; color: var(--ink); min-width: 8.5rem; }
+.site-footer { margin-top: 2rem; padding: 1.1rem 0 1.4rem; border-top: 1px solid var(--line); background: rgb(255 255 255 / .4); font-size: .75rem; line-height: 1.6; color: var(--muted); }
+.site-footer .brand { margin-bottom: .4rem; font-size: .9375rem; color: var(--ink); }
+.site-footer .business { display: flex; flex-wrap: wrap; gap: .1rem 1.25rem; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.site-footer .business div { display: flex; gap: .35rem; padding: 0; border: 0; font-size: inherit; }
+.site-footer .business dt { font-weight: 600; color: var(--ink); }
 .site-footer .business dd { margin: 0; }
-.site-footer .fine { margin-top: 1.25rem; font-size: .8125rem; }
+.site-footer .fine { margin-top: .5rem; font-size: .6875rem; }
 
 .cta { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1.25rem; border-radius: .6rem;
   background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
