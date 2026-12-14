@@ -24,7 +24,12 @@ export async function generateImage(env, bytes, mimeType, prompt, name = 'AI 결
       generationConfig: { responseModalities: ['IMAGE'] }
     })
   });
-  if (!response.ok) throw new Error('Image generation failed');
+  if (!response.ok) {
+    // 원인 확인용: 상태 코드와 Google의 오류 구분만 남긴다(키·사진은 남기지 않음).
+    const detail = await response.json().catch(() => null);
+    console.error('Gemini', response.status, detail?.error?.status, String(detail?.error?.message ?? '').slice(0, 300));
+    throw new Error('Image generation failed');
+  }
   const result = await response.json();
   const image = result.candidates?.flatMap(candidate => candidate.content?.parts ?? [])
     .find(part => part.inlineData)?.inlineData;
